@@ -3,6 +3,7 @@ package com.gonugunta.nanourl.service;
 import com.gonugunta.nanourl.dto.request.CreateShortUrlRequest;
 import com.gonugunta.nanourl.dto.response.UrlResponse;
 import com.gonugunta.nanourl.entity.ShortUrl;
+import com.gonugunta.nanourl.exception.ShortUrlInactiveException;
 import com.gonugunta.nanourl.repository.ShortUrlRepository;
 import com.gonugunta.nanourl.util.ShortCodeGenerator;
 import org.junit.jupiter.api.Test;
@@ -14,6 +15,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+
+import java.util.Optional;
 
 class ShortUrlServiceTest {
 
@@ -73,5 +76,28 @@ class ShortUrlServiceTest {
         UrlResponse response = shortUrlService.createShortUrl(new CreateShortUrlRequest("https://example.com"));
 
         assertThat(response.shortUrl()).isEqualTo("https://n.example/Ab3Xy9KlmN2Q");
+    }
+
+    @Test
+    void throwsInactiveExceptionWhenShortUrlIsInactive() {
+        ShortUrl shortUrl = new ShortUrl();
+        shortUrl.setShortCode("inactiveCode");
+        shortUrl.setOriginalUrl("https://example.com");
+        shortUrl.setActive(false);
+        when(shortUrlRepository.findByShortCode("inactiveCode")).thenReturn(Optional.of(shortUrl));
+
+        assertThatThrownBy(() -> shortUrlService.resolveShortUrl("inactiveCode"))
+                .isInstanceOf(ShortUrlInactiveException.class);
+    }
+
+    @Test
+    void resolvesActiveShortUrl() {
+        ShortUrl shortUrl = new ShortUrl();
+        shortUrl.setShortCode("activeCode");
+        shortUrl.setOriginalUrl("https://example.com");
+        shortUrl.setActive(true);
+        when(shortUrlRepository.findByShortCode("activeCode")).thenReturn(Optional.of(shortUrl));
+
+        assertThat(shortUrlService.resolveShortUrl("activeCode")).isEqualTo("https://example.com");
     }
 }

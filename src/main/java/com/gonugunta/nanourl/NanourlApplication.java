@@ -11,4 +11,3 @@ public class NanourlApplication {
 	}
 
 }
-//  to run server :  .\mvnw.cmd spring-boot:run

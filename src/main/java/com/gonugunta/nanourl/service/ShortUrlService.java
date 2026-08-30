@@ -9,6 +9,7 @@ import com.gonugunta.nanourl.dto.request.CreateShortUrlRequest;
 import com.gonugunta.nanourl.dto.response.UrlResponse;
 import com.gonugunta.nanourl.entity.ShortUrl;
 import com.gonugunta.nanourl.exception.ShortUrlExpiredException;
+import com.gonugunta.nanourl.exception.ShortUrlInactiveException;
 import com.gonugunta.nanourl.exception.ShortUrlNotFoundException;
 import com.gonugunta.nanourl.repository.ShortUrlRepository;
 import com.gonugunta.nanourl.util.ShortCodeGenerator;
@@ -67,13 +68,17 @@ public class ShortUrlService {
             .findByShortCode(shortCode)
             .orElseThrow(ShortUrlNotFoundException::new);
 
-    if (shortUrl.getExpiresAt() != null &&
-            !shortUrl.getExpiresAt().isAfter(Instant.now())) {
+    if (!shortUrl.isActive()) {
+        throw new ShortUrlInactiveException();
+    }
+
+    // A URL is expired when expiresAt is now or in the past.
+    if (shortUrl.getExpiresAt() != null
+            && !shortUrl.getExpiresAt().isAfter(Instant.now())) {
 
         throw new ShortUrlExpiredException();
     }
 
     return shortUrl.getOriginalUrl();
-  }
+ }
 }
-
