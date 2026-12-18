@@ -18,6 +18,10 @@ spring:
   flyway:
     enabled: true
 
+  data:
+    redis:
+      url: ${REDIS_URL:redis://localhost:6379}
+
 management:
   endpoints:
     web:
@@ -35,3 +39,10 @@ nanourl:
   security:
     jwt-secret: ${JWT_SECRET:nanourl-dev-secret-key-change-me-in-production-32bytes-min}
     jwt-expiration-seconds: ${JWT_EXPIRATION_SECONDS:86400}
+  cache:
+    enabled: ${CACHE_ENABLED:false}
+    ttl-seconds: ${CACHE_TTL_SECONDS:3600}
+  rate-limit:
+    enabled: ${RATE_LIMIT_ENABLED:true}
+    create-url-per-minute: ${RATE_LIMIT_CREATE_URL_PER_MINUTE:30}
+    auth-per-minute: ${RATE_LIMIT_AUTH_PER_MINUTE:20}

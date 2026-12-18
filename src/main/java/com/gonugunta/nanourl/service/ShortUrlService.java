@@ -33,6 +33,7 @@ public class ShortUrlService {
     private final WorkspaceService workspaceService;
     private final CampaignRepository campaignRepository;
     private final AnalyticsService analyticsService;
+    private final UrlCacheService urlCacheService;
     private final String baseUrl;
     private final int maxAttempts;
 
@@ -42,7 +43,7 @@ public class ShortUrlService {
             String baseUrl,
             int maxAttempts
     ) {
-        this(shortUrlRepository, shortCodeGenerator, null, null, null, baseUrl, maxAttempts);
+        this(shortUrlRepository, shortCodeGenerator, null, null, null, null, baseUrl, maxAttempts);
     }
 
     @Autowired
@@ -52,6 +53,7 @@ public class ShortUrlService {
             WorkspaceService workspaceService,
             CampaignRepository campaignRepository,
             AnalyticsService analyticsService,
+            UrlCacheService urlCacheService,
             @Value("${nanourl.base-url}") String baseUrl,
             @Value("${nanourl.short-code.max-attempts}") int maxAttempts
     ) {
@@ -64,6 +66,7 @@ public class ShortUrlService {
         this.workspaceService = workspaceService;
         this.campaignRepository = campaignRepository;
         this.analyticsService = analyticsService;
+        this.urlCacheService = urlCacheService;
         this.baseUrl = baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;
         this.maxAttempts = maxAttempts;
     }
@@ -123,6 +126,28 @@ public class ShortUrlService {
             String country,
             String requestId
     ) {
+        if (shortCode == null || shortCode.isBlank()) {
+            throw new ShortUrlNotFoundException();
+        }
+
+        Instant now = Instant.now();
+
+        if (urlCacheService != null) {
+            var cached = urlCacheService.get(shortCode);
+            if (cached.isPresent()) {
+                CachedShortUrl entry = cached.get();
+                if (entry.expiresAt() != null && !entry.expiresAt().isAfter(now)) {
+                    urlCacheService.evict(shortCode);
+                    throw new ShortUrlExpiredException();
+                }
+                shortUrlRepository.recordClick(entry.id(), now);
+                if (analyticsService != null) {
+                    analyticsService.recordClickEvent(entry.id(), now, referrer, userAgent, country, requestId);
+                }
+                return entry.originalUrl();
+            }
+        }
+
         ShortUrl shortUrl = findShortUrlOrThrow(shortCode);
 
         if (!shortUrl.isActive()) {
@@ -131,11 +156,17 @@ public class ShortUrlService {
 
         // A URL is expired when expiresAt is now or in the past.
         if (shortUrl.getExpiresAt() != null
-                && !shortUrl.getExpiresAt().isAfter(Instant.now())) {
+                && !shortUrl.getExpiresAt().isAfter(now)) {
             throw new ShortUrlExpiredException();
         }
 
-        Instant now = Instant.now();
+        if (urlCacheService != null) {
+            urlCacheService.put(
+                    shortCode,
+                    new CachedShortUrl(shortUrl.getId(), shortUrl.getOriginalUrl(), shortUrl.getExpiresAt())
+            );
+        }
+
         shortUrlRepository.recordClick(shortUrl.getId(), now);
         if (analyticsService != null) {
             analyticsService.recordClickEvent(shortUrl.getId(), now, referrer, userAgent, country, requestId);
@@ -207,6 +238,9 @@ public class ShortUrlService {
         }
 
         ShortUrl saved = shortUrlRepository.saveAndFlush(shortUrl);
+        if (urlCacheService != null) {
+            urlCacheService.evict(shortCode);
+        }
         return toDetailsResponse(saved);
     }
 
@@ -222,6 +256,9 @@ public class ShortUrlService {
         if (shortUrl.isActive()) {
             shortUrl.setActive(false);
             shortUrlRepository.saveAndFlush(shortUrl);
+        }
+        if (urlCacheService != null) {
+            urlCacheService.evict(shortCode);
         }
     }
 
