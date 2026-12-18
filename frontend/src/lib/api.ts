@@ -1,11 +1,41 @@
 export interface CreateShortUrlPayload {
   url: string
   expiresAt?: string | null
+  title?: string
+  folder?: string
+  campaignId?: number | null
+  workspaceId?: number | null
+}
+
+export interface UpdateShortUrlPayload {
+  url?: string
+  active?: boolean
+  expiresAt?: string | null
+  clearExpiration?: boolean
+  title?: string
+  folder?: string
+  campaignId?: number | null
 }
 
 export interface ShortUrlResult {
   shortCode: string
   shortUrl: string
+}
+
+export interface UrlDetails {
+  shortCode: string
+  shortUrl: string
+  originalUrl: string
+  active: boolean
+  clickCount: number
+  expiresAt: string | null
+  createdAt: string
+  updatedAt: string
+  lastAccessedAt: string | null
+  title: string | null
+  folder: string | null
+  campaignId: number | null
+  workspaceId: number | null
 }
 
 export interface RecentLinkItem extends ShortUrlResult {
@@ -14,24 +44,177 @@ export interface RecentLinkItem extends ShortUrlResult {
   createdAt: string
 }
 
+export interface AuthSession {
+  accessToken: string
+  tokenType: string
+  userId: number
+  email: string
+  defaultWorkspaceId: number | null
+  defaultWorkspaceName: string | null
+}
+
+export interface WorkspaceItem {
+  id: number
+  name: string
+  slug: string
+  createdAt: string
+}
+
+export interface CampaignItem {
+  id: number
+  workspaceId: number
+  name: string
+  source: string | null
+  medium: string | null
+  createdAt: string
+}
+
 const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') ?? ''
 
-export async function createShortUrl(payload: CreateShortUrlPayload): Promise<ShortUrlResult> {
-  const response = await fetch(`${API_BASE}/api/v1/urls`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      url: payload.url,
-      ...(payload.expiresAt ? { expiresAt: payload.expiresAt } : {}),
-    }),
+async function requestJson<T>(
+  path: string,
+  options: RequestInit = {},
+  token?: string | null,
+): Promise<T> {
+  const headers = new Headers(options.headers)
+  if (options.body && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json')
+  }
+  if (token) {
+    headers.set('Authorization', `Bearer ${token}`)
+  }
+
+  const response = await fetch(`${API_BASE}${path}`, {
+    ...options,
+    headers,
   })
 
   if (!response.ok) {
     const errorBody = (await response.json().catch(() => null)) as { message?: string } | null
-    throw new Error(errorBody?.message ?? 'Unable to shorten URL. Please check the URL and try again.')
+    throw new Error(errorBody?.message ?? `Request failed (${response.status})`)
   }
 
-  return (await response.json()) as ShortUrlResult
+  if (response.status === 204) {
+    return undefined as T
+  }
+
+  return (await response.json()) as T
+}
+
+export function createShortUrl(
+  payload: CreateShortUrlPayload,
+  token?: string | null,
+): Promise<ShortUrlResult> {
+  return requestJson<ShortUrlResult>(
+    '/api/v1/urls',
+    {
+      method: 'POST',
+      body: JSON.stringify({
+        url: payload.url,
+        ...(payload.expiresAt ? { expiresAt: payload.expiresAt } : {}),
+        ...(payload.title ? { title: payload.title } : {}),
+        ...(payload.folder ? { folder: payload.folder } : {}),
+        ...(payload.campaignId ? { campaignId: payload.campaignId } : {}),
+        ...(payload.workspaceId ? { workspaceId: payload.workspaceId } : {}),
+      }),
+    },
+    token,
+  )
+}
+
+export function registerUser(payload: {
+  email: string
+  password: string
+  workspaceName?: string
+}): Promise<AuthSession> {
+  return requestJson<AuthSession>('/api/v1/auth/register', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function loginUser(payload: { email: string; password: string }): Promise<AuthSession> {
+  return requestJson<AuthSession>('/api/v1/auth/login', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function listWorkspaces(token: string): Promise<WorkspaceItem[]> {
+  return requestJson<WorkspaceItem[]>('/api/v1/workspaces', {}, token)
+}
+
+export function createWorkspace(token: string, name: string): Promise<WorkspaceItem> {
+  return requestJson<WorkspaceItem>(
+    '/api/v1/workspaces',
+    {
+      method: 'POST',
+      body: JSON.stringify({ name }),
+    },
+    token,
+  )
+}
+
+export function listCampaigns(token: string, workspaceId?: number | null): Promise<CampaignItem[]> {
+  const params = workspaceId ? `?workspaceId=${workspaceId}` : ''
+  return requestJson<CampaignItem[]>(`/api/v1/campaigns${params}`, {}, token)
+}
+
+export function createCampaign(
+  token: string,
+  payload: { name: string; source?: string; medium?: string; workspaceId?: number | null },
+): Promise<CampaignItem> {
+  return requestJson<CampaignItem>(
+    '/api/v1/campaigns',
+    {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    },
+    token,
+  )
+}
+
+export function listShortUrls(
+  token: string,
+  filters: {
+    workspaceId?: number | null
+    folder?: string | null
+    campaignId?: number | null
+    active?: boolean | null
+  } = {},
+): Promise<UrlDetails[]> {
+  const search = new URLSearchParams()
+  if (filters.workspaceId) search.set('workspaceId', String(filters.workspaceId))
+  if (filters.folder) search.set('folder', filters.folder)
+  if (filters.campaignId) search.set('campaignId', String(filters.campaignId))
+  if (filters.active !== undefined && filters.active !== null) {
+    search.set('active', String(filters.active))
+  }
+  const qs = search.toString()
+  return requestJson<UrlDetails[]>(`/api/v1/urls${qs ? `?${qs}` : ''}`, {}, token)
+}
+
+export function updateShortUrl(
+  token: string,
+  shortCode: string,
+  payload: UpdateShortUrlPayload,
+): Promise<UrlDetails> {
+  return requestJson<UrlDetails>(
+    `/api/v1/urls/${encodeURIComponent(shortCode)}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    },
+    token,
+  )
+}
+
+export function deactivateShortUrl(token: string, shortCode: string): Promise<void> {
+  return requestJson<void>(
+    `/api/v1/urls/${encodeURIComponent(shortCode)}`,
+    {
+      method: 'DELETE',
+    },
+    token,
+  )
 }

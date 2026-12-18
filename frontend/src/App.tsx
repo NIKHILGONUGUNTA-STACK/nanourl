@@ -17,9 +17,12 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { createShortUrl, type RecentLinkItem } from '@/lib/api'
+import { AuthModal } from '@/components/AuthModal'
+import { DashboardView } from '@/components/DashboardView'
+import { createShortUrl, type AuthSession, type RecentLinkItem } from '@/lib/api'
 
 const RECENT_LINKS_STORAGE_KEY = 'nanourl.recent_links.v1'
+const AUTH_STORAGE_KEY = 'nanourl.auth.v1'
 
 const springSnappy = {
   type: 'spring' as const,
@@ -39,7 +42,23 @@ function loadRecentLinks(): RecentLinkItem[] {
   }
 }
 
+function loadAuthSession(): AuthSession | null {
+  try {
+    const raw = localStorage.getItem(AUTH_STORAGE_KEY)
+    return raw ? (JSON.parse(raw) as AuthSession) : null
+  } catch {
+    return null
+  }
+}
+
 export function App() {
+  const [session, setSession] = useState<AuthSession | null>(loadAuthSession)
+  const [viewMode, setViewMode] = useState<'quick' | 'dashboard'>(() =>
+    loadAuthSession() ? 'dashboard' : 'quick',
+  )
+  const [authModalOpen, setAuthModalOpen] = useState(false)
+  const [authModalMode, setAuthModalMode] = useState<'login' | 'register'>('login')
+
   const [urlInput, setUrlInput] = useState('')
   const [showExpiration, setShowExpiration] = useState(false)
   const [expiresAtLocal, setExpiresAtLocal] = useState('')
@@ -48,7 +67,6 @@ export function App() {
   const [latestResult, setLatestResult] = useState<RecentLinkItem | null>(null)
   const [recentLinks, setRecentLinks] = useState<RecentLinkItem[]>(loadRecentLinks)
   const [copiedCode, setCopiedCode] = useState<string | null>(null)
-  const [authNotice, setAuthNotice] = useState(false)
 
   useEffect(() => {
     try {
@@ -114,9 +132,43 @@ export function App() {
     }
   }
 
-  function triggerAuthPreview() {
-    setAuthNotice(true)
-    window.setTimeout(() => setAuthNotice(false), 3200)
+  function openAuth(mode: 'login' | 'register') {
+    if (session) {
+      setViewMode('dashboard')
+      return
+    }
+    setAuthModalMode(mode)
+    setAuthModalOpen(true)
+  }
+
+  function handleAuthenticated(nextSession: AuthSession) {
+    setSession(nextSession)
+    try {
+      localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(nextSession))
+    } catch {
+      // Ignore storage errors
+    }
+    setViewMode('dashboard')
+  }
+
+  function handleSignOut() {
+    setSession(null)
+    setViewMode('quick')
+    try {
+      localStorage.removeItem(AUTH_STORAGE_KEY)
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  if (session && viewMode === 'dashboard') {
+    return (
+      <DashboardView
+        session={session}
+        onSignOut={handleSignOut}
+        onOpenQuickShortener={() => setViewMode('quick')}
+      />
+    )
   }
 
   return (
@@ -144,32 +196,33 @@ export function App() {
           </nav>
 
           <div className="flex items-center gap-2">
-            <Button variant="ghost" size="sm" onClick={triggerAuthPreview}>
-              Sign in
-            </Button>
-            <Button size="sm" onClick={triggerAuthPreview}>
-              <span className="sm:hidden">Track</span>
-              <span className="hidden sm:inline">Start tracking</span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Button>
+            {session ? (
+              <Button size="sm" onClick={() => setViewMode('dashboard')}>
+                Dashboard
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Button>
+            ) : (
+              <>
+                <Button variant="ghost" size="sm" onClick={() => openAuth('login')}>
+                  Sign in
+                </Button>
+                <Button size="sm" onClick={() => openAuth('register')}>
+                  <span className="sm:hidden">Track</span>
+                  <span className="hidden sm:inline">Start tracking</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Button>
+              </>
+            )}
           </div>
         </div>
       </header>
 
-      {/* Optional Auth Toast Banner for Screen 2 Preview */}
-      <AnimatePresence>
-        {authNotice && (
-          <motion.div
-            initial={{ opacity: 0, y: -12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -12 }}
-            transition={springSnappy}
-            className="fixed top-18 left-1/2 z-40 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 rounded-lg border border-zinc-200 bg-zinc-900 px-4 py-3 text-xs text-zinc-100 shadow-lg sm:text-sm"
-          >
-            Sign In & Workspace Dashboard are coming in Screen 2 — shortening works right now without an account.
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <AuthModal
+        open={authModalOpen}
+        initialMode={authModalMode}
+        onClose={() => setAuthModalOpen(false)}
+        onAuthenticated={handleAuthenticated}
+      />
 
       {/* Hero + Auth-less Quick Shortener */}
       <main id="shortener" className="bg-dot-grid flex-1">
@@ -375,7 +428,7 @@ export function App() {
                       </div>
                       <button
                         type="button"
-                        onClick={triggerAuthPreview}
+                        onClick={() => openAuth('register')}
                         className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700 cursor-pointer"
                       >
                         Sign in to save &amp; monitor
