@@ -40,4 +40,15 @@ public interface ShortUrlRepository extends JpaRepository<ShortUrl, Long> {
             WHERE s.id = :id
             """)
     int recordClick(@Param("id") Long id, @Param("accessedAt") Instant accessedAt);
+
+    @Modifying
+    @Query("""
+            UPDATE ShortUrl s
+            SET s.active = false,
+                s.updatedAt = :now
+            WHERE s.active = true
+              AND s.expiresAt IS NOT NULL
+              AND s.expiresAt <= :now
+            """)
+    int deactivateExpiredLinks(@Param("now") Instant now);
 }

@@ -1,5 +1,6 @@
 server:
   port: ${PORT:8080}
+  forward-headers-strategy: framework
 
 spring:
   application:
@@ -26,7 +27,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,metrics
   endpoint:
     health:
       show-details: when_authorized
@@ -46,3 +47,7 @@ nanourl:
     enabled: ${RATE_LIMIT_ENABLED:true}
     create-url-per-minute: ${RATE_LIMIT_CREATE_URL_PER_MINUTE:30}
     auth-per-minute: ${RATE_LIMIT_AUTH_PER_MINUTE:20}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:*,https://*.vercel.app}
+  cleanup:
+    interval-ms: ${CLEANUP_INTERVAL_MS:300000}
