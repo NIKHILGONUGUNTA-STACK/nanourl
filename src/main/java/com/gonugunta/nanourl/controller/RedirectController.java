@@ -1,6 +1,7 @@
 package com.gonugunta.nanourl.controller;
 
 import java.net.URI;
+import java.util.UUID;
 
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -10,6 +11,8 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.gonugunta.nanourl.service.ShortUrlService;
+
+import jakarta.servlet.http.HttpServletRequest;
 
 @RestController
 public class RedirectController {
@@ -22,10 +25,21 @@ public class RedirectController {
 
     @GetMapping("/{shortCode}")
     public ResponseEntity<Void> redirect(
-            @PathVariable String shortCode
+            @PathVariable String shortCode,
+            HttpServletRequest request
     ) {
+        String referrer = request.getHeader(HttpHeaders.REFERER);
+        String userAgent = request.getHeader(HttpHeaders.USER_AGENT);
+        String country = request.getHeader("CF-IPCountry");
+        if (country == null || country.isBlank()) {
+            country = request.getHeader("X-Country-Code");
+        }
+        String requestId = request.getHeader("X-Request-Id");
+        if (requestId == null || requestId.isBlank()) {
+            requestId = UUID.randomUUID().toString();
+        }
 
-        String originalUrl = shortUrlService.resolveShortUrl(shortCode);
+        String originalUrl = shortUrlService.resolveShortUrl(shortCode, referrer, userAgent, country, requestId);
 
         return ResponseEntity
                 .status(HttpStatus.FOUND)

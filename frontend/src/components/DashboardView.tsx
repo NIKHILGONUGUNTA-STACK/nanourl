@@ -19,6 +19,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { AnalyticsView } from '@/components/AnalyticsView'
 import {
   createCampaign,
   createShortUrl,
@@ -49,7 +50,8 @@ const springSnappy = {
 
 export function DashboardView({ session, onSignOut, onOpenQuickShortener }: DashboardViewProps) {
   const token = session.accessToken
-  const [activeTab, setActiveTab] = useState<'links' | 'campaigns'>('links')
+  const [activeTab, setActiveTab] = useState<'links' | 'campaigns' | 'analytics'>('links')
+  const [selectedAnalyticsCode, setSelectedAnalyticsCode] = useState<string | null>(null)
   const [workspaces, setWorkspaces] = useState<WorkspaceItem[]>([])
   const [selectedWorkspaceId, setSelectedWorkspaceId] = useState<number | null>(
     session.defaultWorkspaceId,
@@ -369,6 +371,7 @@ export function DashboardView({ session, onSignOut, onOpenQuickShortener }: Dash
         <nav className="mt-6 flex-1 space-y-1">
           {([
             { id: 'links', label: 'Links', icon: Link2 },
+            { id: 'analytics', label: 'Analytics', icon: BarChart3 },
             { id: 'campaigns', label: 'Campaigns', icon: Megaphone },
           ] as const).map((item) => {
             const Icon = item.icon
@@ -377,7 +380,10 @@ export function DashboardView({ session, onSignOut, onOpenQuickShortener }: Dash
               <button
                 key={item.id}
                 type="button"
-                onClick={() => setActiveTab(item.id)}
+                onClick={() => {
+                  setActiveTab(item.id)
+                  if (item.id === 'analytics') setSelectedAnalyticsCode(null)
+                }}
                 className="relative flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors cursor-pointer"
               >
                 {active && (
@@ -433,9 +439,20 @@ export function DashboardView({ session, onSignOut, onOpenQuickShortener }: Dash
           </div>
 
           <div className="flex items-center gap-1.5">
-            <Button variant="ghost" size="sm" onClick={() => setActiveTab(activeTab === 'links' ? 'campaigns' : 'links')}>
-              {activeTab === 'links' ? 'Campaigns' : 'Links'}
-            </Button>
+            {(['links', 'analytics', 'campaigns'] as const).map((tab) => (
+              <Button
+                key={tab}
+                variant={activeTab === tab ? 'subtle' : 'ghost'}
+                size="sm"
+                className="px-2 text-xs capitalize"
+                onClick={() => {
+                  setActiveTab(tab)
+                  if (tab === 'analytics') setSelectedAnalyticsCode(null)
+                }}
+              >
+                {tab}
+              </Button>
+            ))}
             <Button variant="ghost" size="icon" onClick={onSignOut} aria-label="Sign out">
               <LogOut className="h-4 w-4" />
             </Button>
@@ -447,12 +464,14 @@ export function DashboardView({ session, onSignOut, onOpenQuickShortener }: Dash
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h1 className="text-xl font-bold tracking-tight text-zinc-950 sm:text-2xl">
-                {activeTab === 'links' ? 'Links' : 'Campaigns'}
+                {activeTab === 'links' ? 'Links' : activeTab === 'analytics' ? 'Analytics' : 'Campaigns'}
               </h1>
               <p className="text-xs text-zinc-500 sm:text-sm">
                 {activeTab === 'links'
                   ? `${links.length} links · ${totalClicks} total clicks tracked`
-                  : `${campaigns.length} campaigns in this workspace`}
+                  : activeTab === 'analytics'
+                    ? 'Traffic trends, referrers, devices & country breakdown'
+                    : `${campaigns.length} campaigns in this workspace`}
               </p>
             </div>
 
@@ -617,10 +636,20 @@ export function DashboardView({ session, onSignOut, onOpenQuickShortener }: Dash
                             </div>
 
                             <div className="flex items-center justify-between gap-3 sm:justify-end">
-                              <Badge variant="outline" className="font-mono text-xs">
-                                <BarChart3 className="h-3 w-3 text-zinc-500" />
-                                {link.clickCount} clicks
-                              </Badge>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSelectedAnalyticsCode(link.shortCode)
+                                  setActiveTab('analytics')
+                                }}
+                                className="cursor-pointer"
+                                title="View link analytics"
+                              >
+                                <Badge variant="outline" className="font-mono text-xs hover:border-zinc-400">
+                                  <BarChart3 className="h-3 w-3 text-zinc-500" />
+                                  {link.clickCount} clicks
+                                </Badge>
+                              </button>
 
                               <div className="flex items-center gap-1">
                                 <a
@@ -651,6 +680,13 @@ export function DashboardView({ session, onSignOut, onOpenQuickShortener }: Dash
                 )}
               </div>
             </>
+          ) : activeTab === 'analytics' ? (
+            <AnalyticsView
+              token={token}
+              workspaceId={selectedWorkspaceId}
+              selectedShortCode={selectedAnalyticsCode}
+              onSelectShortCode={setSelectedAnalyticsCode}
+            />
           ) : (
             /* Campaigns Tab */
             <div className="mt-5 space-y-6">

@@ -32,6 +32,7 @@ public class ShortUrlService {
     private final ShortCodeGenerator shortCodeGenerator;
     private final WorkspaceService workspaceService;
     private final CampaignRepository campaignRepository;
+    private final AnalyticsService analyticsService;
     private final String baseUrl;
     private final int maxAttempts;
 
@@ -41,7 +42,7 @@ public class ShortUrlService {
             String baseUrl,
             int maxAttempts
     ) {
-        this(shortUrlRepository, shortCodeGenerator, null, null, baseUrl, maxAttempts);
+        this(shortUrlRepository, shortCodeGenerator, null, null, null, baseUrl, maxAttempts);
     }
 
     @Autowired
@@ -50,6 +51,7 @@ public class ShortUrlService {
             ShortCodeGenerator shortCodeGenerator,
             WorkspaceService workspaceService,
             CampaignRepository campaignRepository,
+            AnalyticsService analyticsService,
             @Value("${nanourl.base-url}") String baseUrl,
             @Value("${nanourl.short-code.max-attempts}") int maxAttempts
     ) {
@@ -61,6 +63,7 @@ public class ShortUrlService {
         this.shortCodeGenerator = shortCodeGenerator;
         this.workspaceService = workspaceService;
         this.campaignRepository = campaignRepository;
+        this.analyticsService = analyticsService;
         this.baseUrl = baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;
         this.maxAttempts = maxAttempts;
     }
@@ -109,6 +112,17 @@ public class ShortUrlService {
 
     @Transactional
     public String resolveShortUrl(String shortCode) {
+        return resolveShortUrl(shortCode, null, null, null, null);
+    }
+
+    @Transactional
+    public String resolveShortUrl(
+            String shortCode,
+            String referrer,
+            String userAgent,
+            String country,
+            String requestId
+    ) {
         ShortUrl shortUrl = findShortUrlOrThrow(shortCode);
 
         if (!shortUrl.isActive()) {
@@ -121,7 +135,11 @@ public class ShortUrlService {
             throw new ShortUrlExpiredException();
         }
 
-        shortUrlRepository.recordClick(shortUrl.getId(), Instant.now());
+        Instant now = Instant.now();
+        shortUrlRepository.recordClick(shortUrl.getId(), now);
+        if (analyticsService != null) {
+            analyticsService.recordClickEvent(shortUrl.getId(), now, referrer, userAgent, country, requestId);
+        }
         return shortUrl.getOriginalUrl();
     }
 

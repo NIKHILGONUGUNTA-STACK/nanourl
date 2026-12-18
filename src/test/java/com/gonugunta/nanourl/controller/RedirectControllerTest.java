@@ -1,6 +1,8 @@
 package com.gonugunta.nanourl.controller;
 
 import org.junit.jupiter.api.Test;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -31,7 +33,7 @@ class RedirectControllerTest {
         String shortCode = "abc123XYZ";
         String originalUrl = "https://www.google.com";
 
-        when(shortUrlService.resolveShortUrl(shortCode))
+        when(shortUrlService.resolveShortUrl(eq(shortCode), any(), any(), any(), any()))
                 .thenReturn(originalUrl);
 
         mockMvc.perform(get("/" + shortCode))

@@ -69,6 +69,48 @@ export interface CampaignItem {
   createdAt: string
 }
 
+export interface DailyClickCount {
+  date: string
+  clicks: number
+}
+
+export interface BreakdownEntry {
+  label: string
+  clicks: number
+}
+
+export interface TopLinkSummary {
+  shortCode: string
+  title: string | null
+  originalUrl: string
+  clicks: number
+}
+
+export interface LinkAnalytics {
+  shortCode: string
+  originalUrl: string
+  totalClicks: number
+  days: number
+  clicksOverTime: DailyClickCount[]
+  topReferrers: BreakdownEntry[]
+  deviceBreakdown: BreakdownEntry[]
+  browserBreakdown: BreakdownEntry[]
+  countryBreakdown: BreakdownEntry[]
+}
+
+export interface WorkspaceAnalytics {
+  workspaceId: number
+  days: number
+  totalClicks: number
+  totalLinks: number
+  activeLinks: number
+  clicksOverTime: DailyClickCount[]
+  topLinks: TopLinkSummary[]
+  topReferrers: BreakdownEntry[]
+  deviceBreakdown: BreakdownEntry[]
+  countryBreakdown: BreakdownEntry[]
+}
+
 const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') ?? ''
 
 async function requestJson<T>(
@@ -215,6 +257,28 @@ export function deactivateShortUrl(token: string, shortCode: string): Promise<vo
     {
       method: 'DELETE',
     },
+    token,
+  )
+}
+
+export function getWorkspaceAnalytics(
+  token: string,
+  workspaceId?: number | null,
+  days = 7,
+): Promise<WorkspaceAnalytics> {
+  const search = new URLSearchParams({ days: String(days) })
+  if (workspaceId) search.set('workspaceId', String(workspaceId))
+  return requestJson<WorkspaceAnalytics>(`/api/v1/analytics/overview?${search.toString()}`, {}, token)
+}
+
+export function getLinkAnalytics(
+  token: string,
+  shortCode: string,
+  days = 7,
+): Promise<LinkAnalytics> {
+  return requestJson<LinkAnalytics>(
+    `/api/v1/urls/${encodeURIComponent(shortCode)}/analytics?days=${days}`,
+    {},
     token,
   )
 }

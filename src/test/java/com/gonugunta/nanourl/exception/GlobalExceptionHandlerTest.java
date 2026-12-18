@@ -12,6 +12,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.context.annotation.Import;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -34,7 +36,8 @@ class GlobalExceptionHandlerTest {
 
     @Test
     void returnsNotFoundForUnknownShortCode() throws Exception {
-        when(shortUrlService.resolveShortUrl("missingCode")).thenThrow(new ShortUrlNotFoundException());
+        when(shortUrlService.resolveShortUrl(eq("missingCode"), any(), any(), any(), any()))
+                .thenThrow(new ShortUrlNotFoundException());
 
         mockMvc.perform(get("/missingCode"))
                 .andExpect(status().isNotFound())
@@ -45,7 +48,8 @@ class GlobalExceptionHandlerTest {
 
     @Test
     void returnsGoneForExpiredShortCode() throws Exception {
-        when(shortUrlService.resolveShortUrl("expiredCode")).thenThrow(new ShortUrlExpiredException());
+        when(shortUrlService.resolveShortUrl(eq("expiredCode"), any(), any(), any(), any()))
+                .thenThrow(new ShortUrlExpiredException());
 
         mockMvc.perform(get("/expiredCode"))
                 .andExpect(status().isGone())
@@ -56,7 +60,8 @@ class GlobalExceptionHandlerTest {
 
     @Test
     void returnsGoneForInactiveShortCodeWithoutExposingImplementationDetails() throws Exception {
-        when(shortUrlService.resolveShortUrl("inactiveCode")).thenThrow(new ShortUrlInactiveException());
+        when(shortUrlService.resolveShortUrl(eq("inactiveCode"), any(), any(), any(), any()))
+                .thenThrow(new ShortUrlInactiveException());
 
         mockMvc.perform(get("/inactiveCode"))
                 .andExpect(status().isGone())
@@ -89,7 +94,7 @@ class GlobalExceptionHandlerTest {
 
     @Test
     void returnsGenericErrorForUnexpectedException() throws Exception {
-        when(shortUrlService.resolveShortUrl("brokenCode"))
+        when(shortUrlService.resolveShortUrl(eq("brokenCode"), any(), any(), any(), any()))
                 .thenThrow(new IllegalStateException("database password leaked"));
 
         mockMvc.perform(get("/brokenCode"))
