@@ -1,7 +1,9 @@
 package com.gonugunta.nanourl.service;
 
 import java.time.Instant;
+import java.util.List;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -11,10 +13,15 @@ import com.gonugunta.nanourl.dto.request.CreateShortUrlRequest;
 import com.gonugunta.nanourl.dto.request.UpdateShortUrlRequest;
 import com.gonugunta.nanourl.dto.response.UrlDetailsResponse;
 import com.gonugunta.nanourl.dto.response.UrlResponse;
+import com.gonugunta.nanourl.entity.Campaign;
 import com.gonugunta.nanourl.entity.ShortUrl;
+import com.gonugunta.nanourl.entity.Workspace;
+import com.gonugunta.nanourl.exception.ForbiddenOperationException;
+import com.gonugunta.nanourl.exception.ResourceNotFoundException;
 import com.gonugunta.nanourl.exception.ShortUrlExpiredException;
 import com.gonugunta.nanourl.exception.ShortUrlInactiveException;
 import com.gonugunta.nanourl.exception.ShortUrlNotFoundException;
+import com.gonugunta.nanourl.repository.CampaignRepository;
 import com.gonugunta.nanourl.repository.ShortUrlRepository;
 import com.gonugunta.nanourl.util.ShortCodeGenerator;
 
@@ -23,12 +30,26 @@ public class ShortUrlService {
 
     private final ShortUrlRepository shortUrlRepository;
     private final ShortCodeGenerator shortCodeGenerator;
+    private final WorkspaceService workspaceService;
+    private final CampaignRepository campaignRepository;
     private final String baseUrl;
     private final int maxAttempts;
 
     public ShortUrlService(
             ShortUrlRepository shortUrlRepository,
             ShortCodeGenerator shortCodeGenerator,
+            String baseUrl,
+            int maxAttempts
+    ) {
+        this(shortUrlRepository, shortCodeGenerator, null, null, baseUrl, maxAttempts);
+    }
+
+    @Autowired
+    public ShortUrlService(
+            ShortUrlRepository shortUrlRepository,
+            ShortCodeGenerator shortCodeGenerator,
+            WorkspaceService workspaceService,
+            CampaignRepository campaignRepository,
             @Value("${nanourl.base-url}") String baseUrl,
             @Value("${nanourl.short-code.max-attempts}") int maxAttempts
     ) {
@@ -38,11 +59,28 @@ public class ShortUrlService {
 
         this.shortUrlRepository = shortUrlRepository;
         this.shortCodeGenerator = shortCodeGenerator;
+        this.workspaceService = workspaceService;
+        this.campaignRepository = campaignRepository;
         this.baseUrl = baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;
         this.maxAttempts = maxAttempts;
     }
 
     public UrlResponse createShortUrl(CreateShortUrlRequest request) {
+        return createShortUrl(request, null);
+    }
+
+    public UrlResponse createShortUrl(CreateShortUrlRequest request, Long userId) {
+        Workspace workspace = null;
+        Campaign campaign = null;
+
+        if (userId != null && workspaceService != null) {
+            workspace = workspaceService.resolveOwnedWorkspace(userId, request.workspaceId());
+            if (request.campaignId() != null && campaignRepository != null) {
+                campaign = campaignRepository.findByIdAndWorkspaceId(request.campaignId(), workspace.getId())
+                        .orElseThrow(() -> new ResourceNotFoundException("Campaign not found in workspace"));
+            }
+        }
+
         for (int attempt = 0; attempt < maxAttempts; attempt++) {
             String shortCode = shortCodeGenerator.generate();
             if (shortUrlRepository.existsByShortCode(shortCode)) {
@@ -53,6 +91,10 @@ public class ShortUrlService {
             shortUrl.setShortCode(shortCode);
             shortUrl.setOriginalUrl(request.url());
             shortUrl.setExpiresAt(request.expiresAt());
+            shortUrl.setTitle(request.title());
+            shortUrl.setFolder(request.folder());
+            shortUrl.setWorkspace(workspace);
+            shortUrl.setCampaign(campaign);
 
             try {
                 shortUrlRepository.saveAndFlush(shortUrl);
@@ -84,13 +126,41 @@ public class ShortUrlService {
     }
 
     @Transactional(readOnly = true)
+    public List<UrlDetailsResponse> listShortUrls(
+            Long userId,
+            Long workspaceId,
+            String folder,
+            Long campaignId,
+            Boolean active
+    ) {
+        Workspace workspace = workspaceService.resolveOwnedWorkspace(userId, workspaceId);
+        return shortUrlRepository.findAllByWorkspaceFiltered(workspace.getId(), folder, campaignId, active)
+                .stream()
+                .map(this::toDetailsResponse)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
     public UrlDetailsResponse getShortUrl(String shortCode) {
-        return toDetailsResponse(findShortUrlOrThrow(shortCode));
+        return getShortUrl(shortCode, null);
+    }
+
+    @Transactional(readOnly = true)
+    public UrlDetailsResponse getShortUrl(String shortCode, Long userId) {
+        ShortUrl shortUrl = findShortUrlOrThrow(shortCode);
+        verifyAccess(shortUrl, userId);
+        return toDetailsResponse(shortUrl);
     }
 
     @Transactional
     public UrlDetailsResponse updateShortUrl(String shortCode, UpdateShortUrlRequest request) {
+        return updateShortUrl(shortCode, request, null);
+    }
+
+    @Transactional
+    public UrlDetailsResponse updateShortUrl(String shortCode, UpdateShortUrlRequest request, Long userId) {
         ShortUrl shortUrl = findShortUrlOrThrow(shortCode);
+        verifyAccess(shortUrl, userId);
 
         if (request.url() != null) {
             shortUrl.setOriginalUrl(request.url());
@@ -103,6 +173,20 @@ public class ShortUrlService {
         } else if (request.expiresAt() != null) {
             shortUrl.setExpiresAt(request.expiresAt());
         }
+        if (request.title() != null) {
+            shortUrl.setTitle(request.title());
+        }
+        if (request.folder() != null) {
+            shortUrl.setFolder(request.folder());
+        }
+        if (request.campaignId() != null && shortUrl.getWorkspace() != null && campaignRepository != null) {
+            Campaign campaign = campaignRepository.findByIdAndWorkspaceId(
+                            request.campaignId(),
+                            shortUrl.getWorkspace().getId()
+                    )
+                    .orElseThrow(() -> new ResourceNotFoundException("Campaign not found in workspace"));
+            shortUrl.setCampaign(campaign);
+        }
 
         ShortUrl saved = shortUrlRepository.saveAndFlush(shortUrl);
         return toDetailsResponse(saved);
@@ -110,10 +194,24 @@ public class ShortUrlService {
 
     @Transactional
     public void deactivateShortUrl(String shortCode) {
+        deactivateShortUrl(shortCode, null);
+    }
+
+    @Transactional
+    public void deactivateShortUrl(String shortCode, Long userId) {
         ShortUrl shortUrl = findShortUrlOrThrow(shortCode);
+        verifyAccess(shortUrl, userId);
         if (shortUrl.isActive()) {
             shortUrl.setActive(false);
             shortUrlRepository.saveAndFlush(shortUrl);
+        }
+    }
+
+    private void verifyAccess(ShortUrl shortUrl, Long userId) {
+        if (shortUrl.getWorkspace() != null) {
+            if (userId == null || !shortUrl.getWorkspace().getOwner().getId().equals(userId)) {
+                throw new ForbiddenOperationException("You do not have access to this short URL");
+            }
         }
     }
 
@@ -137,7 +235,11 @@ public class ShortUrlService {
                 shortUrl.getExpiresAt(),
                 shortUrl.getCreatedAt(),
                 shortUrl.getUpdatedAt(),
-                shortUrl.getLastAccessedAt()
+                shortUrl.getLastAccessedAt(),
+                shortUrl.getTitle(),
+                shortUrl.getFolder(),
+                shortUrl.getCampaign() != null ? shortUrl.getCampaign().getId() : null,
+                shortUrl.getWorkspace() != null ? shortUrl.getWorkspace().getId() : null
         );
     }
 

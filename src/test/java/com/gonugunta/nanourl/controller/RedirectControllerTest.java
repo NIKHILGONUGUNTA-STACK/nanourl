@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.gonugunta.nanourl.security.JwtService;
 import com.gonugunta.nanourl.service.ShortUrlService;
 
 @WebMvcTest(RedirectController.class)
@@ -20,6 +21,9 @@ class RedirectControllerTest {
 
     @MockitoBean
     private ShortUrlService shortUrlService;
+
+    @MockitoBean
+    private JwtService jwtService;
 
     @Test
     void shouldRedirectToOriginalUrl() throws Exception {

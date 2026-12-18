@@ -7,6 +7,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -21,6 +22,7 @@ import com.gonugunta.nanourl.dto.request.CreateShortUrlRequest;
 import com.gonugunta.nanourl.dto.request.UpdateShortUrlRequest;
 import com.gonugunta.nanourl.dto.response.UrlDetailsResponse;
 import com.gonugunta.nanourl.dto.response.UrlResponse;
+import com.gonugunta.nanourl.security.JwtService;
 import com.gonugunta.nanourl.service.ShortUrlService;
 
 @WebMvcTest(ShortUrlController.class)
@@ -32,10 +34,14 @@ class ShortUrlControllerTest {
     @MockitoBean
     private ShortUrlService shortUrlService;
 
+    @MockitoBean
+    private JwtService jwtService;
+
     @Test
     void createsShortUrl() throws Exception {
         UrlResponse response = new UrlResponse("Ab3Xy9KlmN2Q", "http://localhost:8080/Ab3Xy9KlmN2Q");
-        when(shortUrlService.createShortUrl(new CreateShortUrlRequest("https://example.com"))).thenReturn(response);
+        when(shortUrlService.createShortUrl(new CreateShortUrlRequest("https://example.com"), null))
+                .thenReturn(response);
 
         mockMvc.perform(post("/api/v1/urls")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -44,7 +50,7 @@ class ShortUrlControllerTest {
                 .andExpect(jsonPath("$.shortCode").value("Ab3Xy9KlmN2Q"))
                 .andExpect(jsonPath("$.shortUrl").value("http://localhost:8080/Ab3Xy9KlmN2Q"));
 
-        verify(shortUrlService).createShortUrl(new CreateShortUrlRequest("https://example.com"));
+        verify(shortUrlService).createShortUrl(new CreateShortUrlRequest("https://example.com"), null);
     }
 
     @Test
@@ -59,9 +65,13 @@ class ShortUrlControllerTest {
                 null,
                 now,
                 now,
-                now
+                now,
+                null,
+                null,
+                null,
+                null
         );
-        when(shortUrlService.getShortUrl("Ab3Xy9KlmN2Q")).thenReturn(details);
+        when(shortUrlService.getShortUrl("Ab3Xy9KlmN2Q", null)).thenReturn(details);
 
         mockMvc.perform(get("/api/v1/urls/Ab3Xy9KlmN2Q"))
                 .andExpect(status().isOk())
@@ -83,9 +93,13 @@ class ShortUrlControllerTest {
                 null,
                 now,
                 now,
+                null,
+                null,
+                null,
+                null,
                 null
         );
-        when(shortUrlService.updateShortUrl("Ab3Xy9KlmN2Q", request)).thenReturn(details);
+        when(shortUrlService.updateShortUrl("Ab3Xy9KlmN2Q", request, null)).thenReturn(details);
 
         mockMvc.perform(patch("/api/v1/urls/Ab3Xy9KlmN2Q")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -100,7 +114,7 @@ class ShortUrlControllerTest {
         mockMvc.perform(delete("/api/v1/urls/Ab3Xy9KlmN2Q"))
                 .andExpect(status().isNoContent());
 
-        verify(shortUrlService).deactivateShortUrl("Ab3Xy9KlmN2Q");
+        verify(shortUrlService).deactivateShortUrl("Ab3Xy9KlmN2Q", null);
     }
 
     @Test

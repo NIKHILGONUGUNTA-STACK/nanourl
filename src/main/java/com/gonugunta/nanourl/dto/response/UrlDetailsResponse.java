@@ -11,6 +11,10 @@ public record UrlDetailsResponse(
         Instant expiresAt,
         Instant createdAt,
         Instant updatedAt,
-        Instant lastAccessedAt
+        Instant lastAccessedAt,
+        String title,
+        String folder,
+        Long campaignId,
+        Long workspaceId
 ) {
 }

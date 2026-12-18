@@ -17,3 +17,6 @@ nanourl:
   short-code:
     length: 12
     max-attempts: 5
+  security:
+    jwt-secret: test-jwt-secret-key-at-least-32-bytes-long-123456
+    jwt-expiration-seconds: 3600
