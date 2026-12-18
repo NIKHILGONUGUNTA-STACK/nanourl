@@ -1,0 +1,503 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
+import {
+  ArrowRight,
+  BarChart3,
+  CalendarClock,
+  Check,
+  Copy,
+  ExternalLink,
+  FolderKanban,
+  Link2,
+  Lock,
+  Sparkles,
+  Zap,
+} from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { createShortUrl, type RecentLinkItem } from '@/lib/api'
+
+const RECENT_LINKS_STORAGE_KEY = 'nanourl.recent_links.v1'
+
+const springSnappy = {
+  type: 'spring' as const,
+  stiffness: 420,
+  damping: 32,
+  mass: 0.8,
+}
+
+function loadRecentLinks(): RecentLinkItem[] {
+  try {
+    const raw = localStorage.getItem(RECENT_LINKS_STORAGE_KEY)
+    if (!raw) return []
+    const parsed = JSON.parse(raw)
+    return Array.isArray(parsed) ? (parsed as RecentLinkItem[]).slice(0, 5) : []
+  } catch {
+    return []
+  }
+}
+
+export function App() {
+  const [urlInput, setUrlInput] = useState('')
+  const [showExpiration, setShowExpiration] = useState(false)
+  const [expiresAtLocal, setExpiresAtLocal] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const [latestResult, setLatestResult] = useState<RecentLinkItem | null>(null)
+  const [recentLinks, setRecentLinks] = useState<RecentLinkItem[]>(loadRecentLinks)
+  const [copiedCode, setCopiedCode] = useState<string | null>(null)
+  const [authNotice, setAuthNotice] = useState(false)
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(RECENT_LINKS_STORAGE_KEY, JSON.stringify(recentLinks.slice(0, 5)))
+    } catch {
+      // Ignore storage quota errors in private browsing.
+    }
+  }, [recentLinks])
+
+  async function handleShorten(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setErrorMessage(null)
+
+    const trimmed = urlInput.trim()
+    if (!trimmed) {
+      setErrorMessage('Paste a destination URL starting with http:// or https://')
+      return
+    }
+
+    let isoExpiration: string | null = null
+    if (showExpiration && expiresAtLocal) {
+      const parsedDate = new Date(expiresAtLocal)
+      if (Number.isNaN(parsedDate.getTime()) || parsedDate.getTime() <= Date.now()) {
+        setErrorMessage('Expiration must be a valid future date and time.')
+        return
+      }
+      isoExpiration = parsedDate.toISOString()
+    }
+
+    setIsSubmitting(true)
+    try {
+      const result = await createShortUrl({
+        url: trimmed,
+        expiresAt: isoExpiration,
+      })
+      const item: RecentLinkItem = {
+        ...result,
+        originalUrl: trimmed,
+        expiresAt: isoExpiration,
+        createdAt: new Date().toISOString(),
+      }
+      setLatestResult(item)
+      setRecentLinks((prev) => [item, ...prev.filter((x) => x.shortCode !== item.shortCode)].slice(0, 5))
+      setUrlInput('')
+      setExpiresAtLocal('')
+      setShowExpiration(false)
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : 'Something went wrong.')
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  async function handleCopy(shortUrl: string, shortCode: string) {
+    try {
+      await navigator.clipboard.writeText(shortUrl)
+      setCopiedCode(shortCode)
+      window.setTimeout(() => {
+        setCopiedCode((current) => (current === shortCode ? null : current))
+      }, 1800)
+    } catch {
+      // Fallback: ignore if clipboard is blocked.
+    }
+  }
+
+  function triggerAuthPreview() {
+    setAuthNotice(true)
+    window.setTimeout(() => setAuthNotice(false), 3200)
+  }
+
+  return (
+    <div className="min-h-screen bg-white text-zinc-950 flex flex-col">
+      {/* Sticky Top Navbar — Mobile-first, scales to Desktop */}
+      <header className="sticky top-0 z-30 border-b border-zinc-200/80 bg-white/85 backdrop-blur-md">
+        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4 sm:h-16 sm:px-6">
+          <a href="/" className="flex items-center gap-2 font-semibold tracking-tight text-zinc-950">
+            <span className="flex h-7 w-7 items-center justify-center rounded-md bg-zinc-900 text-white">
+              <Link2 className="h-4 w-4" />
+            </span>
+            <span className="text-base">NanoURL</span>
+          </a>
+
+          <nav className="hidden items-center gap-6 text-sm text-zinc-500 md:flex">
+            <a href="#shortener" className="transition-colors hover:text-zinc-900">
+              Shorten
+            </a>
+            <a href="#capabilities" className="transition-colors hover:text-zinc-900">
+              Monitoring
+            </a>
+            <a href="#capabilities" className="transition-colors hover:text-zinc-900">
+              Campaigns
+            </a>
+          </nav>
+
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" size="sm" onClick={triggerAuthPreview}>
+              Sign in
+            </Button>
+            <Button size="sm" onClick={triggerAuthPreview}>
+              <span className="sm:hidden">Track</span>
+              <span className="hidden sm:inline">Start tracking</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Button>
+          </div>
+        </div>
+      </header>
+
+      {/* Optional Auth Toast Banner for Screen 2 Preview */}
+      <AnimatePresence>
+        {authNotice && (
+          <motion.div
+            initial={{ opacity: 0, y: -12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -12 }}
+            transition={springSnappy}
+            className="fixed top-18 left-1/2 z-40 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 rounded-lg border border-zinc-200 bg-zinc-900 px-4 py-3 text-xs text-zinc-100 shadow-lg sm:text-sm"
+          >
+            Sign In & Workspace Dashboard are coming in Screen 2 — shortening works right now without an account.
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Hero + Auth-less Quick Shortener */}
+      <main id="shortener" className="bg-dot-grid flex-1">
+        <div className="mx-auto max-w-5xl px-4 pt-10 pb-14 sm:px-6 sm:pt-16 sm:pb-20">
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+            className="mx-auto max-w-2xl text-center"
+          >
+            <Badge variant="outline" className="mb-4 bg-white">
+              <Sparkles className="h-3 w-3 text-blue-600" />
+              No sign-up required to shorten
+            </Badge>
+
+            <h1 className="text-3xl font-bold tracking-tight text-zinc-950 sm:text-5xl sm:leading-[1.1]">
+              Shorten links in seconds.
+              <span className="block text-zinc-500">Track every click when you&apos;re ready.</span>
+            </h1>
+
+            <p className="mt-4 text-sm leading-relaxed text-zinc-600 sm:text-base">
+              Paste any long URL for an instant short link, or sign in to monitor traffic, set expirations, and organize
+              campaigns.
+            </p>
+          </motion.div>
+
+          {/* Quick Shortener Card */}
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+            className="mx-auto mt-8 max-w-3xl"
+          >
+            <Card className="border-zinc-200/90 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
+              <CardContent>
+                <form onSubmit={handleShorten} className="space-y-3">
+                  {/* Mobile stacked -> Desktop single-row flex */}
+                  <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+                    <div className="relative flex-1">
+                      <Link2 className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+                      <Input
+                        type="url"
+                        value={urlInput}
+                        onChange={(e) => setUrlInput(e.target.value)}
+                        placeholder="https://example.com/products/smartphones/specs"
+                        aria-label="Destination URL"
+                        className="pl-10 font-mono text-xs sm:text-sm"
+                      />
+                    </div>
+
+                    <div className="flex gap-2">
+                      <Button
+                        type="button"
+                        variant={showExpiration ? 'subtle' : 'outline'}
+                        onClick={() => setShowExpiration((prev) => !prev)}
+                        className="h-11 shrink-0 px-3 text-xs sm:text-sm"
+                        aria-expanded={showExpiration}
+                      >
+                        <CalendarClock className="h-4 w-4 text-zinc-500" />
+                        <span>Expires</span>
+                      </Button>
+
+                      <Button
+                        type="submit"
+                        disabled={isSubmitting}
+                        className="h-11 flex-1 sm:flex-initial sm:px-6"
+                      >
+                        {isSubmitting ? 'Shortening...' : 'Shorten URL'}
+                      </Button>
+                    </div>
+                  </div>
+
+                  {/* Animated Expiration Picker */}
+                  <AnimatePresence initial={false}>
+                    {showExpiration && (
+                      <motion.div
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: 'auto' }}
+                        exit={{ opacity: 0, height: 0 }}
+                        transition={springSnappy}
+                        className="overflow-hidden"
+                      >
+                        <div className="flex flex-col gap-2 rounded-md border border-zinc-200 bg-zinc-50/80 p-3 sm:flex-row sm:items-center sm:justify-between">
+                          <label htmlFor="expires-at" className="text-xs font-medium text-zinc-700">
+                            Optional expiration (local time)
+                          </label>
+                          <Input
+                            id="expires-at"
+                            type="datetime-local"
+                            value={expiresAtLocal}
+                            onChange={(e) => setExpiresAtLocal(e.target.value)}
+                            className="h-9 w-full bg-white text-xs sm:w-64"
+                          />
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+
+                  {/* Validation / API Error */}
+                  <AnimatePresence>
+                    {errorMessage && (
+                      <motion.p
+                        initial={{ opacity: 0, y: -4 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -4 }}
+                        className="text-xs font-medium text-rose-600"
+                      >
+                        {errorMessage}
+                      </motion.p>
+                    )}
+                  </AnimatePresence>
+                </form>
+              </CardContent>
+            </Card>
+
+            {/* Instant Result Card */}
+            <AnimatePresence mode="popLayout">
+              {latestResult && (
+                <motion.div
+                  key={latestResult.shortCode}
+                  layout
+                  initial={{ opacity: 0, y: 12, scale: 0.98 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -8, scale: 0.98 }}
+                  transition={springSnappy}
+                  className="mt-4"
+                >
+                  <Card className="overflow-hidden border-zinc-200">
+                    <CardContent className="space-y-4">
+                      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="min-w-0 space-y-1">
+                          <div className="flex items-center gap-2">
+                            <Badge variant="success">
+                              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                              Active
+                            </Badge>
+                            {latestResult.expiresAt && (
+                              <span className="text-xs text-zinc-500">
+                                Expires {new Date(latestResult.expiresAt).toLocaleString()}
+                              </span>
+                            )}
+                          </div>
+
+                          <p className="truncate font-mono text-sm font-semibold text-zinc-950 sm:text-base">
+                            {latestResult.shortUrl}
+                          </p>
+                          <p className="truncate text-xs text-zinc-500">{latestResult.originalUrl}</p>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <Button
+                            type="button"
+                            onClick={() => handleCopy(latestResult.shortUrl, latestResult.shortCode)}
+                            className="flex-1 sm:flex-initial"
+                          >
+                            <AnimatePresence mode="wait" initial={false}>
+                              {copiedCode === latestResult.shortCode ? (
+                                <motion.span
+                                  key="copied"
+                                  initial={{ opacity: 0, scale: 0.8 }}
+                                  animate={{ opacity: 1, scale: 1 }}
+                                  exit={{ opacity: 0, scale: 0.8 }}
+                                  transition={{ duration: 0.15 }}
+                                  className="inline-flex items-center gap-1.5"
+                                >
+                                  <Check className="h-4 w-4 text-emerald-400" />
+                                  Copied
+                                </motion.span>
+                              ) : (
+                                <motion.span
+                                  key="copy"
+                                  initial={{ opacity: 0, scale: 0.8 }}
+                                  animate={{ opacity: 1, scale: 1 }}
+                                  exit={{ opacity: 0, scale: 0.8 }}
+                                  transition={{ duration: 0.15 }}
+                                  className="inline-flex items-center gap-1.5"
+                                >
+                                  <Copy className="h-4 w-4" />
+                                  Copy Link
+                                </motion.span>
+                              )}
+                            </AnimatePresence>
+                          </Button>
+
+                          <a
+                            href={latestResult.shortUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            aria-label="Open shortened URL"
+                            className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-zinc-200 bg-white text-zinc-600 transition-colors hover:bg-zinc-50 hover:text-zinc-950"
+                          >
+                            <ExternalLink className="h-4 w-4" />
+                          </a>
+                        </div>
+                      </div>
+                    </CardContent>
+
+                    {/* Subtle Auth Nudge Footer */}
+                    <div className="flex flex-col gap-2 border-t border-zinc-200 bg-zinc-50/90 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+                      <div className="flex items-center gap-2 text-xs text-zinc-600">
+                        <Lock className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
+                        <span>Want click counts, editable destinations &amp; campaign tags?</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={triggerAuthPreview}
+                        className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700 cursor-pointer"
+                      >
+                        Sign in to save &amp; monitor
+                        <ArrowRight className="h-3 w-3" />
+                      </button>
+                    </div>
+                  </Card>
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            {/* Recent Links (Browser Session) */}
+            <AnimatePresence>
+              {recentLinks.length > 0 && (
+                <motion.section
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  className="mt-6 space-y-2.5"
+                >
+                  <div className="flex items-center justify-between px-1">
+                    <h2 className="text-xs font-medium tracking-wide text-zinc-500 uppercase">
+                      Your recent links (this browser)
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={() => setRecentLinks([])}
+                      className="text-xs text-zinc-400 hover:text-zinc-700 cursor-pointer"
+                    >
+                      Clear
+                    </button>
+                  </div>
+
+                  <div className="space-y-2">
+                    {recentLinks.map((item) => (
+                      <motion.div
+                        key={item.shortCode}
+                        layout
+                        initial={{ opacity: 0, y: 6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -6 }}
+                        transition={springSnappy}
+                        className="flex items-center justify-between gap-3 rounded-lg border border-zinc-200 bg-white px-3.5 py-2.5"
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate font-mono text-xs font-medium text-zinc-900 sm:text-sm">
+                            {item.shortUrl}
+                          </p>
+                          <p className="truncate text-xs text-zinc-500">{item.originalUrl}</p>
+                        </div>
+
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`Copy ${item.shortUrl}`}
+                          onClick={() => handleCopy(item.shortUrl, item.shortCode)}
+                        >
+                          {copiedCode === item.shortCode ? (
+                            <Check className="h-4 w-4 text-emerald-600" />
+                          ) : (
+                            <Copy className="h-4 w-4" />
+                          )}
+                        </Button>
+                      </motion.div>
+                    ))}
+                  </div>
+                </motion.section>
+              )}
+            </AnimatePresence>
+          </motion.div>
+
+          {/* Feature Preview Strip */}
+          <section
+            id="capabilities"
+            className="mx-auto mt-14 grid max-w-4xl grid-cols-1 gap-4 sm:mt-20 sm:grid-cols-3"
+          >
+            <motion.div
+              whileHover={{ y: -2 }}
+              transition={springSnappy}
+              className="rounded-lg border border-zinc-200 bg-white p-5"
+            >
+              <div className="mb-3 flex h-8 w-8 items-center justify-center rounded-md bg-zinc-100 text-zinc-900">
+                <Zap className="h-4 w-4" />
+              </div>
+              <h3 className="text-sm font-semibold text-zinc-950">Instant Shortening</h3>
+              <p className="mt-1 text-xs leading-relaxed text-zinc-500">
+                Create short links immediately with zero sign-up. Built for low-latency 302 redirects.
+              </p>
+            </motion.div>
+
+            <motion.div
+              whileHover={{ y: -2 }}
+              transition={springSnappy}
+              className="rounded-lg border border-zinc-200 bg-white p-5"
+            >
+              <div className="mb-3 flex h-8 w-8 items-center justify-center rounded-md bg-blue-50 text-blue-600">
+                <BarChart3 className="h-4 w-4" />
+              </div>
+              <h3 className="text-sm font-semibold text-zinc-950">Traffic Monitoring</h3>
+              <p className="mt-1 text-xs leading-relaxed text-zinc-500">
+                Sign in to track click counts, last-accessed timestamps, and link status in real time.
+              </p>
+            </motion.div>
+
+            <motion.div
+              whileHover={{ y: -2 }}
+              transition={springSnappy}
+              className="rounded-lg border border-zinc-200 bg-white p-5"
+            >
+              <div className="mb-3 flex h-8 w-8 items-center justify-center rounded-md bg-emerald-50 text-emerald-600">
+                <FolderKanban className="h-4 w-4" />
+              </div>
+              <h3 className="text-sm font-semibold text-zinc-950">Workspaces &amp; Campaigns</h3>
+              <p className="mt-1 text-xs leading-relaxed text-zinc-500">
+                Organize links into folders, attach UTM campaigns, edit destinations, or deactivate anytime.
+              </p>
+            </motion.div>
+          </section>
+        </div>
+      </main>
+    </div>
+  )
+}
+
+export default App
