@@ -1,22 +1,30 @@
 package com.gonugunta.nanourl.service;
 
-import com.gonugunta.nanourl.dto.request.CreateShortUrlRequest;
-import com.gonugunta.nanourl.dto.response.UrlResponse;
-import com.gonugunta.nanourl.entity.ShortUrl;
-import com.gonugunta.nanourl.exception.ShortUrlInactiveException;
-import com.gonugunta.nanourl.repository.ShortUrlRepository;
-import com.gonugunta.nanourl.util.ShortCodeGenerator;
-import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
+import java.time.Instant;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import org.springframework.dao.DataIntegrityViolationException;
 
-import java.util.Optional;
+import com.gonugunta.nanourl.dto.request.CreateShortUrlRequest;
+import com.gonugunta.nanourl.dto.request.UpdateShortUrlRequest;
+import com.gonugunta.nanourl.dto.response.UrlDetailsResponse;
+import com.gonugunta.nanourl.dto.response.UrlResponse;
+import com.gonugunta.nanourl.entity.ShortUrl;
+import com.gonugunta.nanourl.exception.ShortUrlExpiredException;
+import com.gonugunta.nanourl.exception.ShortUrlInactiveException;
+import com.gonugunta.nanourl.exception.ShortUrlNotFoundException;
+import com.gonugunta.nanourl.repository.ShortUrlRepository;
+import com.gonugunta.nanourl.util.ShortCodeGenerator;
 
 class ShortUrlServiceTest {
 
@@ -37,7 +45,7 @@ class ShortUrlServiceTest {
         UrlResponse response = shortUrlService.createShortUrl(new CreateShortUrlRequest("https://example.com"));
 
         ArgumentCaptor<ShortUrl> shortUrlCaptor = ArgumentCaptor.forClass(ShortUrl.class);
-        verify(shortUrlRepository).save(shortUrlCaptor.capture());
+        verify(shortUrlRepository).saveAndFlush(shortUrlCaptor.capture());
         assertThat(shortUrlCaptor.getValue().getShortCode()).isEqualTo("Ab3Xy9KlmN2Q");
         assertThat(shortUrlCaptor.getValue().getOriginalUrl()).isEqualTo("https://example.com");
         assertThat(response).isEqualTo(new UrlResponse("Ab3Xy9KlmN2Q", "https://n.example/Ab3Xy9KlmN2Q"));
@@ -53,7 +61,22 @@ class ShortUrlServiceTest {
 
         assertThat(response.shortCode()).isEqualTo("freeCode4567");
         verify(shortCodeGenerator, times(2)).generate();
-        verify(shortUrlRepository).save(org.mockito.ArgumentMatchers.any(ShortUrl.class));
+        verify(shortUrlRepository).saveAndFlush(any(ShortUrl.class));
+    }
+
+    @Test
+    void retriesAfterConcurrentUniqueConstraintViolation() {
+        when(shortCodeGenerator.generate()).thenReturn("raceCode1234", "freeCode4567");
+        when(shortUrlRepository.existsByShortCode(any())).thenReturn(false);
+        when(shortUrlRepository.saveAndFlush(any(ShortUrl.class)))
+                .thenThrow(new DataIntegrityViolationException("duplicate key"))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        UrlResponse response = shortUrlService.createShortUrl(new CreateShortUrlRequest("https://example.com"));
+
+        assertThat(response.shortCode()).isEqualTo("freeCode4567");
+        verify(shortCodeGenerator, times(2)).generate();
+        verify(shortUrlRepository, times(2)).saveAndFlush(any(ShortUrl.class));
     }
 
     @Test
@@ -91,7 +114,20 @@ class ShortUrlServiceTest {
     }
 
     @Test
-    void resolvesActiveShortUrl() {
+    void throwsExpiredExceptionWhenShortUrlIsExpired() {
+        ShortUrl shortUrl = new ShortUrl();
+        shortUrl.setShortCode("expiredCode");
+        shortUrl.setOriginalUrl("https://example.com");
+        shortUrl.setActive(true);
+        shortUrl.setExpiresAt(Instant.now().minusSeconds(60));
+        when(shortUrlRepository.findByShortCode("expiredCode")).thenReturn(Optional.of(shortUrl));
+
+        assertThatThrownBy(() -> shortUrlService.resolveShortUrl("expiredCode"))
+                .isInstanceOf(ShortUrlExpiredException.class);
+    }
+
+    @Test
+    void resolvesActiveShortUrlAndRecordsClick() {
         ShortUrl shortUrl = new ShortUrl();
         shortUrl.setShortCode("activeCode");
         shortUrl.setOriginalUrl("https://example.com");
@@ -99,5 +135,34 @@ class ShortUrlServiceTest {
         when(shortUrlRepository.findByShortCode("activeCode")).thenReturn(Optional.of(shortUrl));
 
         assertThat(shortUrlService.resolveShortUrl("activeCode")).isEqualTo("https://example.com");
+        verify(shortUrlRepository).recordClick(eq(null), any(Instant.class));
+    }
+
+    @Test
+    void updatesAndClearsExpirationOnShortUrl() {
+        ShortUrl shortUrl = new ShortUrl();
+        shortUrl.setShortCode("editCode1234");
+        shortUrl.setOriginalUrl("https://example.com");
+        shortUrl.setActive(true);
+        shortUrl.setExpiresAt(Instant.now().plusSeconds(3600));
+        when(shortUrlRepository.findByShortCode("editCode1234")).thenReturn(Optional.of(shortUrl));
+        when(shortUrlRepository.saveAndFlush(any(ShortUrl.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        UrlDetailsResponse updated = shortUrlService.updateShortUrl(
+                "editCode1234",
+                new UpdateShortUrlRequest("https://updated.example.com", false, null, true)
+        );
+
+        assertThat(updated.originalUrl()).isEqualTo("https://updated.example.com");
+        assertThat(updated.active()).isFalse();
+        assertThat(updated.expiresAt()).isNull();
+    }
+
+    @Test
+    void throwsNotFoundWhenDeactivatingMissingShortUrl() {
+        when(shortUrlRepository.findByShortCode("missingCode")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> shortUrlService.deactivateShortUrl("missingCode"))
+                .isInstanceOf(ShortUrlNotFoundException.class);
     }
 }

@@ -1,5 +1,7 @@
-spring:
+server:
+  port: ${PORT:8080}
 
+spring:
   application:
     name: NanoURL
 
@@ -11,17 +13,22 @@ spring:
   jpa:
     hibernate:
       ddl-auto: validate
-
     open-in-view: false
 
   flyway:
     enabled: true
 
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: when_authorized
 
 nanourl:
-
-  base-url: http://localhost:8080
-
+  base-url: ${NANOURL_BASE_URL:http://localhost:8080}
   short-code:
     length: 12
     max-attempts: 5
