@@ -47,6 +47,11 @@ public class GlobalExceptionHandler {
         return error(HttpStatus.CONFLICT, ex.getMessage());
     }
 
+    @ExceptionHandler(BlockedUrlException.class)
+    public ResponseEntity<ApiErrorResponse> handleBlockedUrl(BlockedUrlException ex) {
+        return error(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiErrorResponse> handleValidationFailure() {
         return error(HttpStatus.BAD_REQUEST, "Request validation failed");

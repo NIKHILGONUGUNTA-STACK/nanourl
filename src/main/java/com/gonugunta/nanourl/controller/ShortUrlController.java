@@ -88,4 +88,10 @@ public class ShortUrlController {
         shortUrlService.deactivateShortUrl(shortCode, userId);
         return ResponseEntity.noContent().build();
     }
+
+    @PostMapping("/{shortCode}/report")
+    public ResponseEntity<Void> reportAbuse(@PathVariable String shortCode) {
+        shortUrlService.reportAbuse(shortCode);
+        return ResponseEntity.accepted().build();
+    }
 }

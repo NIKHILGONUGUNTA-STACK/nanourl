@@ -34,6 +34,7 @@ public class ShortUrlService {
     private final CampaignRepository campaignRepository;
     private final AnalyticsService analyticsService;
     private final UrlCacheService urlCacheService;
+    private final UrlSafetyService urlSafetyService;
     private final String baseUrl;
     private final int maxAttempts;
 
@@ -43,7 +44,7 @@ public class ShortUrlService {
             String baseUrl,
             int maxAttempts
     ) {
-        this(shortUrlRepository, shortCodeGenerator, null, null, null, null, baseUrl, maxAttempts);
+        this(shortUrlRepository, shortCodeGenerator, null, null, null, null, null, baseUrl, maxAttempts);
     }
 
     @Autowired
@@ -54,6 +55,7 @@ public class ShortUrlService {
             CampaignRepository campaignRepository,
             AnalyticsService analyticsService,
             UrlCacheService urlCacheService,
+            UrlSafetyService urlSafetyService,
             @Value("${nanourl.base-url}") String baseUrl,
             @Value("${nanourl.short-code.max-attempts}") int maxAttempts
     ) {
@@ -67,6 +69,7 @@ public class ShortUrlService {
         this.campaignRepository = campaignRepository;
         this.analyticsService = analyticsService;
         this.urlCacheService = urlCacheService;
+        this.urlSafetyService = urlSafetyService;
         this.baseUrl = baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;
         this.maxAttempts = maxAttempts;
     }
@@ -76,6 +79,10 @@ public class ShortUrlService {
     }
 
     public UrlResponse createShortUrl(CreateShortUrlRequest request, Long userId) {
+        if (urlSafetyService != null) {
+            urlSafetyService.validateDestinationUrl(request.url());
+        }
+
         Workspace workspace = null;
         Campaign campaign = null;
 
@@ -150,7 +157,7 @@ public class ShortUrlService {
 
         ShortUrl shortUrl = findShortUrlOrThrow(shortCode);
 
-        if (!shortUrl.isActive()) {
+        if (!shortUrl.isActive() || "BLOCKED".equalsIgnoreCase(shortUrl.getSafetyStatus())) {
             throw new ShortUrlInactiveException();
         }
 
@@ -212,6 +219,9 @@ public class ShortUrlService {
         verifyAccess(shortUrl, userId);
 
         if (request.url() != null) {
+            if (urlSafetyService != null) {
+                urlSafetyService.validateDestinationUrl(request.url());
+            }
             shortUrl.setOriginalUrl(request.url());
         }
         if (request.active() != null) {
@@ -259,6 +269,15 @@ public class ShortUrlService {
         }
         if (urlCacheService != null) {
             urlCacheService.evict(shortCode);
+        }
+    }
+
+    @Transactional
+    public void reportAbuse(String shortCode) {
+        ShortUrl shortUrl = findShortUrlOrThrow(shortCode);
+        if (!"BLOCKED".equalsIgnoreCase(shortUrl.getSafetyStatus())) {
+            shortUrl.setSafetyStatus("FLAGGED");
+            shortUrlRepository.saveAndFlush(shortUrl);
         }
     }
 

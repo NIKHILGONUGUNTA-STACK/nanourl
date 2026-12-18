@@ -22,13 +22,16 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final ApiKeyAuthenticationFilter apiKeyAuthenticationFilter;
     private final RateLimitFilter rateLimitFilter;
 
     public SecurityConfig(
             JwtAuthenticationFilter jwtAuthenticationFilter,
+            ApiKeyAuthenticationFilter apiKeyAuthenticationFilter,
             RateLimitFilter rateLimitFilter
     ) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
+        this.apiKeyAuthenticationFilter = apiKeyAuthenticationFilter;
         this.rateLimitFilter = rateLimitFilter;
     }
 
@@ -43,6 +46,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/auth/register", "/api/v1/auth/login").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/health", "/actuator/health", "/actuator/info").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/urls").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/urls/{shortCode}/report").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/urls/{shortCode}").permitAll()
                         .requestMatchers(HttpMethod.PATCH, "/api/v1/urls/{shortCode}").permitAll()
                         .requestMatchers(HttpMethod.DELETE, "/api/v1/urls/{shortCode}").permitAll()
@@ -51,7 +55,8 @@ public class SecurityConfig {
                         .anyRequest().permitAll()
                 )
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
-                .addFilterBefore(rateLimitFilter, JwtAuthenticationFilter.class)
+                .addFilterBefore(apiKeyAuthenticationFilter, JwtAuthenticationFilter.class)
+                .addFilterBefore(rateLimitFilter, ApiKeyAuthenticationFilter.class)
                 .build();
     }
 

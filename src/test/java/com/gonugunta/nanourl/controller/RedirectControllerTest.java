@@ -14,6 +14,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.gonugunta.nanourl.security.JwtService;
 import com.gonugunta.nanourl.security.RateLimitService;
+import com.gonugunta.nanourl.service.ApiKeyService;
 import com.gonugunta.nanourl.service.ShortUrlService;
 
 @WebMvcTest(RedirectController.class)
@@ -30,6 +31,9 @@ class RedirectControllerTest {
 
     @MockitoBean
     private RateLimitService rateLimitService;
+
+    @MockitoBean
+    private ApiKeyService apiKeyService;
 
     @Test
     void shouldRedirectToOriginalUrl() throws Exception {

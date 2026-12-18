@@ -24,6 +24,7 @@ import com.gonugunta.nanourl.dto.response.UrlDetailsResponse;
 import com.gonugunta.nanourl.dto.response.UrlResponse;
 import com.gonugunta.nanourl.security.JwtService;
 import com.gonugunta.nanourl.security.RateLimitService;
+import com.gonugunta.nanourl.service.ApiKeyService;
 import com.gonugunta.nanourl.service.ShortUrlService;
 
 @WebMvcTest(ShortUrlController.class)
@@ -40,6 +41,9 @@ class ShortUrlControllerTest {
 
     @MockitoBean
     private RateLimitService rateLimitService;
+
+    @MockitoBean
+    private ApiKeyService apiKeyService;
 
     @Test
     void createsShortUrl() throws Exception {

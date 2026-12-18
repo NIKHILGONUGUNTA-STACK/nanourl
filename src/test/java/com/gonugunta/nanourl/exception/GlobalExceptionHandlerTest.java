@@ -4,6 +4,7 @@ import com.gonugunta.nanourl.controller.RedirectController;
 import com.gonugunta.nanourl.controller.ShortUrlController;
 import com.gonugunta.nanourl.security.JwtService;
 import com.gonugunta.nanourl.security.RateLimitService;
+import com.gonugunta.nanourl.service.ApiKeyService;
 import com.gonugunta.nanourl.service.ShortUrlService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,6 +38,9 @@ class GlobalExceptionHandlerTest {
 
     @MockitoBean
     private RateLimitService rateLimitService;
+
+    @MockitoBean
+    private ApiKeyService apiKeyService;
 
     @Test
     void returnsNotFoundForUnknownShortCode() throws Exception {

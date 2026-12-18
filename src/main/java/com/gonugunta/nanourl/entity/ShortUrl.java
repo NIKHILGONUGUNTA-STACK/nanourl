@@ -71,6 +71,9 @@ public class ShortUrl {
     @Column(name = "title", length = 255)
     private String title;
 
+    @Column(name = "safety_status", nullable = false, length = 32)
+    private String safetyStatus = "SAFE";
+
     @PrePersist
     protected void onCreate() {
         Instant now = Instant.now();
@@ -176,5 +179,13 @@ public class ShortUrl {
 
     public void setTitle(String title) {
         this.title = title;
+    }
+
+    public String getSafetyStatus() {
+        return safetyStatus;
+    }
+
+    public void setSafetyStatus(String safetyStatus) {
+        this.safetyStatus = safetyStatus;
     }
 }
