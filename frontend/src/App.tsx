@@ -10,6 +10,7 @@ import {
   FolderKanban,
   Link2,
   Lock,
+  QrCode,
   Sparkles,
   Zap,
 } from 'lucide-react'
@@ -19,6 +20,8 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { AuthModal } from '@/components/AuthModal'
 import { DashboardView } from '@/components/DashboardView'
+import { LinkErrorView } from '@/components/LinkErrorView'
+import { QrCodeModal } from '@/components/QrCodeModal'
 import { createShortUrl, type AuthSession, type RecentLinkItem } from '@/lib/api'
 
 const RECENT_LINKS_STORAGE_KEY = 'nanourl.recent_links.v1'
@@ -67,6 +70,7 @@ export function App() {
   const [latestResult, setLatestResult] = useState<RecentLinkItem | null>(null)
   const [recentLinks, setRecentLinks] = useState<RecentLinkItem[]>(loadRecentLinks)
   const [copiedCode, setCopiedCode] = useState<string | null>(null)
+  const [qrOpen, setQrOpen] = useState(false)
 
   useEffect(() => {
     try {
@@ -161,6 +165,21 @@ export function App() {
     }
   }
 
+  if (typeof window !== 'undefined' && window.location.pathname === '/unavailable') {
+    const reasonParam = new URLSearchParams(window.location.search).get('reason')
+    const reason =
+      reasonParam === 'expired' || reasonParam === 'inactive' ? reasonParam : 'not-found'
+    return (
+      <LinkErrorView
+        reason={reason}
+        onBackHome={() => {
+          window.history.replaceState({}, '', '/')
+          setViewMode('quick')
+        }}
+      />
+    )
+  }
+
   if (session && viewMode === 'dashboard') {
     return (
       <DashboardView
@@ -222,6 +241,13 @@ export function App() {
         initialMode={authModalMode}
         onClose={() => setAuthModalOpen(false)}
         onAuthenticated={handleAuthenticated}
+      />
+
+      <QrCodeModal
+        open={qrOpen && latestResult !== null}
+        shortCode={latestResult?.shortCode ?? ''}
+        shortUrl={latestResult?.shortUrl ?? ''}
+        onClose={() => setQrOpen(false)}
       />
 
       {/* Hero + Auth-less Quick Shortener */}
@@ -405,6 +431,17 @@ export function App() {
                                 </motion.span>
                               )}
                             </AnimatePresence>
+                          </Button>
+
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="icon"
+                            className="h-10 w-10"
+                            onClick={() => setQrOpen(true)}
+                            aria-label="Show QR code"
+                          >
+                            <QrCode className="h-4 w-4" />
                           </Button>
 
                           <a

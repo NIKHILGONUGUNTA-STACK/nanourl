@@ -6,11 +6,13 @@ import {
   Copy,
   ExternalLink,
   Folder,
+  KeyRound,
   Link2,
   LogOut,
   Megaphone,
   Pencil,
   Plus,
+  QrCode,
   Search,
   Trash2,
   X,
@@ -20,6 +22,8 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { AnalyticsView } from '@/components/AnalyticsView'
+import { ApiKeysView } from '@/components/ApiKeysView'
+import { QrCodeModal } from '@/components/QrCodeModal'
 import {
   createCampaign,
   createShortUrl,
@@ -50,8 +54,9 @@ const springSnappy = {
 
 export function DashboardView({ session, onSignOut, onOpenQuickShortener }: DashboardViewProps) {
   const token = session.accessToken
-  const [activeTab, setActiveTab] = useState<'links' | 'campaigns' | 'analytics'>('links')
+  const [activeTab, setActiveTab] = useState<'links' | 'campaigns' | 'analytics' | 'api-keys'>('links')
   const [selectedAnalyticsCode, setSelectedAnalyticsCode] = useState<string | null>(null)
+  const [qrTarget, setQrTarget] = useState<{ shortCode: string; shortUrl: string } | null>(null)
   const [workspaces, setWorkspaces] = useState<WorkspaceItem[]>([])
   const [selectedWorkspaceId, setSelectedWorkspaceId] = useState<number | null>(
     session.defaultWorkspaceId,
@@ -373,6 +378,7 @@ export function DashboardView({ session, onSignOut, onOpenQuickShortener }: Dash
             { id: 'links', label: 'Links', icon: Link2 },
             { id: 'analytics', label: 'Analytics', icon: BarChart3 },
             { id: 'campaigns', label: 'Campaigns', icon: Megaphone },
+            { id: 'api-keys', label: 'API Keys', icon: KeyRound },
           ] as const).map((item) => {
             const Icon = item.icon
             const active = activeTab === item.id
@@ -439,7 +445,7 @@ export function DashboardView({ session, onSignOut, onOpenQuickShortener }: Dash
           </div>
 
           <div className="flex items-center gap-1.5">
-            {(['links', 'analytics', 'campaigns'] as const).map((tab) => (
+            {(['links', 'analytics', 'campaigns', 'api-keys'] as const).map((tab) => (
               <Button
                 key={tab}
                 variant={activeTab === tab ? 'subtle' : 'ghost'}
@@ -450,7 +456,7 @@ export function DashboardView({ session, onSignOut, onOpenQuickShortener }: Dash
                   if (tab === 'analytics') setSelectedAnalyticsCode(null)
                 }}
               >
-                {tab}
+                {tab === 'api-keys' ? 'Keys' : tab}
               </Button>
             ))}
             <Button variant="ghost" size="icon" onClick={onSignOut} aria-label="Sign out">
@@ -464,14 +470,22 @@ export function DashboardView({ session, onSignOut, onOpenQuickShortener }: Dash
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h1 className="text-xl font-bold tracking-tight text-zinc-950 sm:text-2xl">
-                {activeTab === 'links' ? 'Links' : activeTab === 'analytics' ? 'Analytics' : 'Campaigns'}
+                {activeTab === 'links'
+                  ? 'Links'
+                  : activeTab === 'analytics'
+                    ? 'Analytics'
+                    : activeTab === 'api-keys'
+                      ? 'API Keys'
+                      : 'Campaigns'}
               </h1>
               <p className="text-xs text-zinc-500 sm:text-sm">
                 {activeTab === 'links'
                   ? `${links.length} links · ${totalClicks} total clicks tracked`
                   : activeTab === 'analytics'
                     ? 'Traffic trends, referrers, devices & country breakdown'
-                    : `${campaigns.length} campaigns in this workspace`}
+                    : activeTab === 'api-keys'
+                      ? 'Manage programmatic X-API-Key credentials for this workspace'
+                      : `${campaigns.length} campaigns in this workspace`}
               </p>
             </div>
 
@@ -652,6 +666,17 @@ export function DashboardView({ session, onSignOut, onOpenQuickShortener }: Dash
                               </button>
 
                               <div className="flex items-center gap-1">
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-8 w-8"
+                                  onClick={() =>
+                                    setQrTarget({ shortCode: link.shortCode, shortUrl: link.shortUrl })
+                                  }
+                                  aria-label="Show QR code"
+                                >
+                                  <QrCode className="h-4 w-4" />
+                                </Button>
                                 <a
                                   href={link.shortUrl}
                                   target="_blank"
@@ -687,6 +712,8 @@ export function DashboardView({ session, onSignOut, onOpenQuickShortener }: Dash
               selectedShortCode={selectedAnalyticsCode}
               onSelectShortCode={setSelectedAnalyticsCode}
             />
+          ) : activeTab === 'api-keys' ? (
+            <ApiKeysView token={token} workspaceId={selectedWorkspaceId} />
           ) : (
             /* Campaigns Tab */
             <div className="mt-5 space-y-6">
@@ -901,6 +928,12 @@ export function DashboardView({ session, onSignOut, onOpenQuickShortener }: Dash
           </div>
         )}
       </AnimatePresence>
+      <QrCodeModal
+        open={qrTarget !== null}
+        shortCode={qrTarget?.shortCode ?? ''}
+        shortUrl={qrTarget?.shortUrl ?? ''}
+        onClose={() => setQrTarget(null)}
+      />
     </div>
   )
 }

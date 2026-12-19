@@ -19,6 +19,49 @@ jobs:
       - name: Run backend tests
         run: ./mvnw -B test
 
+  postgres-flyway:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: nanourl
+          POSTGRES_USER: nanourl
+          POSTGRES_PASSWORD: nanourl
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - name: Verify Flyway migrations and JPA schema against PostgreSQL
+        env:
+          DB_URL: jdbc:postgresql://localhost:5432/nanourl
+          DB_USERNAME: nanourl
+          DB_PASSWORD: nanourl
+          JWT_SECRET: ci-verification-jwt-secret-key-at-least-32-bytes
+        run: |
+          ./mvnw -B -DskipTests package
+          java -jar target/nanourl-0.0.1-SNAPSHOT.jar &
+          APP_PID=$!
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:8080/actuator/health | grep -q '"status":"UP"'; then
+              kill $APP_PID
+              exit 0
+            fi
+            sleep 2
+          done
+          kill $APP_PID || true
+          exit 1
+
   frontend:
     runs-on: ubuntu-latest
     defaults:

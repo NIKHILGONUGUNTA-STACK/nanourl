@@ -111,6 +111,27 @@ export interface WorkspaceAnalytics {
   countryBreakdown: BreakdownEntry[]
 }
 
+export interface ApiKeyItem {
+  id: number
+  workspaceId: number
+  name: string
+  keyPrefix: string
+  active: boolean
+  expiresAt: string | null
+  lastUsedAt: string | null
+  createdAt: string
+}
+
+export interface ApiKeyCreated {
+  id: number
+  workspaceId: number
+  name: string
+  keyPrefix: string
+  rawKey: string
+  expiresAt: string | null
+  createdAt: string
+}
+
 const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') ?? ''
 
 async function requestJson<T>(
@@ -279,6 +300,35 @@ export function getLinkAnalytics(
   return requestJson<LinkAnalytics>(
     `/api/v1/urls/${encodeURIComponent(shortCode)}/analytics?days=${days}`,
     {},
+    token,
+  )
+}
+
+export function listApiKeys(token: string, workspaceId?: number | null): Promise<ApiKeyItem[]> {
+  const params = workspaceId ? `?workspaceId=${workspaceId}` : ''
+  return requestJson<ApiKeyItem[]>(`/api/v1/api-keys${params}`, {}, token)
+}
+
+export function createApiKey(
+  token: string,
+  payload: { name: string; workspaceId?: number | null; expiresAt?: string | null },
+): Promise<ApiKeyCreated> {
+  return requestJson<ApiKeyCreated>(
+    '/api/v1/api-keys',
+    {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    },
+    token,
+  )
+}
+
+export function revokeApiKey(token: string, id: number): Promise<void> {
+  return requestJson<void>(
+    `/api/v1/api-keys/${id}`,
+    {
+      method: 'DELETE',
+    },
     token,
   )
 }
