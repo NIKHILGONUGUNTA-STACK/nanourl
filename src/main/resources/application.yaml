@@ -31,6 +31,11 @@ management:
   endpoint:
     health:
       show-details: when_authorized
+  health:
+    redis:
+      enabled: ${CACHE_ENABLED:false}
+    dataredis:
+      enabled: ${CACHE_ENABLED:false}
 
 nanourl:
   base-url: ${NANOURL_BASE_URL:http://localhost:8080}
