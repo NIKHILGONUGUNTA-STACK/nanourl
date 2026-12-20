@@ -1,31 +1,72 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "Manrope", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --color-background: #ffffff;
-  --color-foreground: #09090b;
+  /* Paper (Canvas) */
+  --color-paper-50: #f3f1ec;
+  --color-paper-100: #edebe6;
+  --color-paper-200: #dbd7d2;
+  --color-paper-300: #bfb8b9;
+  --color-paper-400: #a3a19d;
+  --color-paper-500: #888681;
+  --color-paper-600: #6d6c67;
+  --color-paper-700: #54524e;
+  --color-paper-800: #3c3a36;
+  --color-paper-900: #252420;
+
+  /* Baby Blue (Accent) */
+  --color-baby-blue-50: #eef6ff;
+  --color-baby-blue-100: #dbeafe;
+  --color-baby-blue-200: #bfdbfe;
+  --color-baby-blue-300: #93c5fd;
+  --color-baby-blue-400: #60a5fa;
+  --color-baby-blue-500: #3b82f6;
+  --color-baby-blue-600: #2563eb;
+  --color-baby-blue-700: #1d4ed8;
+  --color-baby-blue-800: #1e40af;
+  --color-baby-blue-900: #172554;
+
+  /* Amber Glow (Highlight) */
+  --color-amber-glow-50: #fff9eb;
+  --color-amber-glow-100: #fff1d6;
+  --color-amber-glow-200: #ffe7b8;
+  --color-amber-glow-300: #ffd28a;
+  --color-amber-glow-400: #ffc464;
+  --color-amber-glow-500: #ffb340;
+  --color-amber-glow-600: #f59e2b;
+  --color-amber-glow-700: #e6891d;
+  --color-amber-glow-800: #c97415;
+  --color-amber-glow-900: #9b5a0e;
+
+  --color-background: #f3f1ec;
+  --color-foreground: #252420;
   --color-card: #ffffff;
-  --color-card-foreground: #09090b;
-  --color-muted: #f4f4f5;
-  --color-muted-foreground: #71717a;
-  --color-border: #e4e4e7;
-  --color-input: #e4e4e7;
-  --color-primary: #18181b;
-  --color-primary-foreground: #fafafa;
-  --color-accent: #2563eb;
+  --color-card-foreground: #252420;
+  --color-muted: #edebe6;
+  --color-muted-foreground: #6d6c67;
+  --color-border: #dbd7d2;
+  --color-input: #dbd7d2;
+  --color-primary: #252420;
+  --color-primary-foreground: #f3f1ec;
+  --color-accent: #93c5fd;
 }
 
 @layer base {
   body {
     font-family: var(--font-sans);
-    background-color: var(--color-background);
-    color: var(--color-foreground);
+    background-color: #f3f1ec;
+    color: #252420;
   }
 }
 
-.bg-dot-grid {
-  background-image: radial-gradient(#e4e4e7 1px, transparent 1px);
-  background-size: 24px 24px;
+.liquid-glass {
+  background: rgba(243, 241, 236, 0.72);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid rgba(219, 215, 210, 0.85);
+  box-shadow:
+    0 4px 24px rgba(37, 36, 32, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7);
 }
