@@ -41,7 +41,7 @@ class RedirectControllerTest {
         String shortCode = "abc123XYZ";
         String originalUrl = "https://www.google.com";
 
-        when(shortUrlService.resolveShortUrl(eq(shortCode), any(), any(), any(), any()))
+        when(shortUrlService.resolveShortUrl(eq(shortCode), any(), any(), any(), any(), any()))
                 .thenReturn(originalUrl);
 
         mockMvc.perform(get("/" + shortCode))

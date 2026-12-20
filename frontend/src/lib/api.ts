@@ -132,6 +132,19 @@ export interface ApiKeyCreated {
   createdAt: string
 }
 
+export type RoutingRuleType = 'DEVICE' | 'COUNTRY' | 'LANGUAGE'
+
+export interface RoutingRuleItem {
+  id: number
+  shortCode: string
+  ruleType: RoutingRuleType
+  matchValue: string
+  targetUrl: string
+  priority: number
+  active: boolean
+  createdAt: string
+}
+
 const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') ?? ''
 
 async function requestJson<T>(
@@ -326,6 +339,44 @@ export function createApiKey(
 export function revokeApiKey(token: string, id: number): Promise<void> {
   return requestJson<void>(
     `/api/v1/api-keys/${id}`,
+    {
+      method: 'DELETE',
+    },
+    token,
+  )
+}
+
+export function listRoutingRules(token: string, shortCode: string): Promise<RoutingRuleItem[]> {
+  return requestJson<RoutingRuleItem[]>(
+    `/api/v1/urls/${encodeURIComponent(shortCode)}/routes`,
+    {},
+    token,
+  )
+}
+
+export function createRoutingRule(
+  token: string,
+  shortCode: string,
+  payload: {
+    ruleType: RoutingRuleType
+    matchValue: string
+    targetUrl: string
+    priority?: number
+  },
+): Promise<RoutingRuleItem> {
+  return requestJson<RoutingRuleItem>(
+    `/api/v1/urls/${encodeURIComponent(shortCode)}/routes`,
+    {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    },
+    token,
+  )
+}
+
+export function deleteRoutingRule(token: string, shortCode: string, ruleId: number): Promise<void> {
+  return requestJson<void>(
+    `/api/v1/urls/${encodeURIComponent(shortCode)}/routes/${ruleId}`,
     {
       method: 'DELETE',
     },

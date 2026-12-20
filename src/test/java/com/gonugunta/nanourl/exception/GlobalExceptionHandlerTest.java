@@ -44,7 +44,7 @@ class GlobalExceptionHandlerTest {
 
     @Test
     void returnsNotFoundForUnknownShortCode() throws Exception {
-        when(shortUrlService.resolveShortUrl(eq("missingCode"), any(), any(), any(), any()))
+        when(shortUrlService.resolveShortUrl(eq("missingCode"), any(), any(), any(), any(), any()))
                 .thenThrow(new ShortUrlNotFoundException());
 
         mockMvc.perform(get("/missingCode"))
@@ -56,7 +56,7 @@ class GlobalExceptionHandlerTest {
 
     @Test
     void returnsGoneForExpiredShortCode() throws Exception {
-        when(shortUrlService.resolveShortUrl(eq("expiredCode"), any(), any(), any(), any()))
+        when(shortUrlService.resolveShortUrl(eq("expiredCode"), any(), any(), any(), any(), any()))
                 .thenThrow(new ShortUrlExpiredException());
 
         mockMvc.perform(get("/expiredCode"))
@@ -68,7 +68,7 @@ class GlobalExceptionHandlerTest {
 
     @Test
     void returnsGoneForInactiveShortCodeWithoutExposingImplementationDetails() throws Exception {
-        when(shortUrlService.resolveShortUrl(eq("inactiveCode"), any(), any(), any(), any()))
+        when(shortUrlService.resolveShortUrl(eq("inactiveCode"), any(), any(), any(), any(), any()))
                 .thenThrow(new ShortUrlInactiveException());
 
         mockMvc.perform(get("/inactiveCode"))
@@ -102,7 +102,7 @@ class GlobalExceptionHandlerTest {
 
     @Test
     void returnsGenericErrorForUnexpectedException() throws Exception {
-        when(shortUrlService.resolveShortUrl(eq("brokenCode"), any(), any(), any(), any()))
+        when(shortUrlService.resolveShortUrl(eq("brokenCode"), any(), any(), any(), any(), any()))
                 .thenThrow(new IllegalStateException("database password leaked"));
 
         mockMvc.perform(get("/brokenCode"))

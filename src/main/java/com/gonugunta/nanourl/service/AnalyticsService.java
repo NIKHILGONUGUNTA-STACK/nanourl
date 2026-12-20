@@ -208,7 +208,7 @@ public class AnalyticsService {
         return trimmed.length() > 120 ? trimmed.substring(0, 120) : trimmed;
     }
 
-    static String parseDeviceType(String userAgent) {
+    public static String parseDeviceType(String userAgent) {
         if (userAgent == null || userAgent.isBlank()) {
             return "Unknown";
         }
@@ -237,7 +237,7 @@ public class AnalyticsService {
         return "Other";
     }
 
-    static String normalizeCountry(String rawCountry) {
+    public static String normalizeCountry(String rawCountry) {
         if (rawCountry == null || rawCountry.isBlank()) {
             return "Unknown";
         }

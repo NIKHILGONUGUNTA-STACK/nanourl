@@ -30,6 +30,7 @@ public class RedirectController {
     ) {
         String referrer = request.getHeader(HttpHeaders.REFERER);
         String userAgent = request.getHeader(HttpHeaders.USER_AGENT);
+        String acceptLanguage = request.getHeader(HttpHeaders.ACCEPT_LANGUAGE);
         String country = request.getHeader("CF-IPCountry");
         if (country == null || country.isBlank()) {
             country = request.getHeader("X-Country-Code");
@@ -39,7 +40,9 @@ public class RedirectController {
             requestId = UUID.randomUUID().toString();
         }
 
-        String originalUrl = shortUrlService.resolveShortUrl(shortCode, referrer, userAgent, country, requestId);
+        String originalUrl = shortUrlService.resolveShortUrl(
+                shortCode, referrer, userAgent, country, acceptLanguage, requestId
+        );
 
         return ResponseEntity
                 .status(HttpStatus.FOUND)

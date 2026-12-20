@@ -35,6 +35,7 @@ public class ShortUrlService {
     private final AnalyticsService analyticsService;
     private final UrlCacheService urlCacheService;
     private final UrlSafetyService urlSafetyService;
+    private final SmartRoutingService smartRoutingService;
     private final String baseUrl;
     private final int maxAttempts;
 
@@ -44,7 +45,7 @@ public class ShortUrlService {
             String baseUrl,
             int maxAttempts
     ) {
-        this(shortUrlRepository, shortCodeGenerator, null, null, null, null, null, baseUrl, maxAttempts);
+        this(shortUrlRepository, shortCodeGenerator, null, null, null, null, null, null, baseUrl, maxAttempts);
     }
 
     @Autowired
@@ -56,6 +57,7 @@ public class ShortUrlService {
             AnalyticsService analyticsService,
             UrlCacheService urlCacheService,
             UrlSafetyService urlSafetyService,
+            SmartRoutingService smartRoutingService,
             @Value("${nanourl.base-url}") String baseUrl,
             @Value("${nanourl.short-code.max-attempts}") int maxAttempts
     ) {
@@ -70,6 +72,7 @@ public class ShortUrlService {
         this.analyticsService = analyticsService;
         this.urlCacheService = urlCacheService;
         this.urlSafetyService = urlSafetyService;
+        this.smartRoutingService = smartRoutingService;
         this.baseUrl = baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;
         this.maxAttempts = maxAttempts;
     }
@@ -122,7 +125,7 @@ public class ShortUrlService {
 
     @Transactional
     public String resolveShortUrl(String shortCode) {
-        return resolveShortUrl(shortCode, null, null, null, null);
+        return resolveShortUrl(shortCode, null, null, null, null, null);
     }
 
     @Transactional
@@ -131,6 +134,18 @@ public class ShortUrlService {
             String referrer,
             String userAgent,
             String country,
+            String requestId
+    ) {
+        return resolveShortUrl(shortCode, referrer, userAgent, country, null, requestId);
+    }
+
+    @Transactional
+    public String resolveShortUrl(
+            String shortCode,
+            String referrer,
+            String userAgent,
+            String country,
+            String acceptLanguage,
             String requestId
     ) {
         if (shortCode == null || shortCode.isBlank()) {
@@ -151,7 +166,9 @@ public class ShortUrlService {
                 if (analyticsService != null) {
                     analyticsService.recordClickEvent(entry.id(), now, referrer, userAgent, country, requestId);
                 }
-                return entry.originalUrl();
+                return smartRoutingService != null
+                        ? smartRoutingService.resolveTargetUrl(entry.id(), entry.originalUrl(), userAgent, country, acceptLanguage)
+                        : entry.originalUrl();
             }
         }
 
@@ -178,7 +195,10 @@ public class ShortUrlService {
         if (analyticsService != null) {
             analyticsService.recordClickEvent(shortUrl.getId(), now, referrer, userAgent, country, requestId);
         }
-        return shortUrl.getOriginalUrl();
+        return smartRoutingService != null
+                ? smartRoutingService.resolveTargetUrl(
+                        shortUrl.getId(), shortUrl.getOriginalUrl(), userAgent, country, acceptLanguage)
+                : shortUrl.getOriginalUrl();
     }
 
     @Transactional(readOnly = true)

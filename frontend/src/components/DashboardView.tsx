@@ -13,6 +13,7 @@ import {
   Pencil,
   Plus,
   QrCode,
+  Route,
   Search,
   Trash2,
   X,
@@ -26,15 +27,20 @@ import { ApiKeysView } from '@/components/ApiKeysView'
 import { QrCodeModal } from '@/components/QrCodeModal'
 import {
   createCampaign,
+  createRoutingRule,
   createShortUrl,
   createWorkspace,
   deactivateShortUrl,
+  deleteRoutingRule,
   listCampaigns,
+  listRoutingRules,
   listShortUrls,
   listWorkspaces,
   updateShortUrl,
   type AuthSession,
   type CampaignItem,
+  type RoutingRuleItem,
+  type RoutingRuleType,
   type UrlDetails,
   type WorkspaceItem,
 } from '@/lib/api'
@@ -91,6 +97,13 @@ export function DashboardView({ session, onSignOut, onOpenQuickShortener }: Dash
   const [formActive, setFormActive] = useState(true)
   const [savingDrawer, setSavingDrawer] = useState(false)
   const [drawerError, setDrawerError] = useState<string | null>(null)
+
+  // Smart Routing Rules in Edit Drawer
+  const [routingRules, setRoutingRules] = useState<RoutingRuleItem[]>([])
+  const [ruleType, setRuleType] = useState<RoutingRuleType>('DEVICE')
+  const [ruleMatchValue, setRuleMatchValue] = useState('Mobile')
+  const [ruleTargetUrl, setRuleTargetUrl] = useState('')
+  const [addingRule, setAddingRule] = useState(false)
 
   // Campaign creation form
   const [campName, setCampName] = useState('')
@@ -203,7 +216,42 @@ export function DashboardView({ session, onSignOut, onOpenQuickShortener }: Dash
     setFormClearExpiration(false)
     setFormActive(link.active)
     setDrawerError(null)
+    setRoutingRules([])
+    setRuleTargetUrl('')
     setDrawerOpen(true)
+    void listRoutingRules(token, link.shortCode)
+      .then(setRoutingRules)
+      .catch(() => setRoutingRules([]))
+  }
+
+  async function handleAddRoutingRule() {
+    if (!editingLink || !ruleMatchValue.trim() || !ruleTargetUrl.trim()) return
+    setAddingRule(true)
+    setDrawerError(null)
+    try {
+      const created = await createRoutingRule(token, editingLink.shortCode, {
+        ruleType,
+        matchValue: ruleMatchValue.trim(),
+        targetUrl: ruleTargetUrl.trim(),
+        priority: (routingRules.length + 1) * 10,
+      })
+      setRoutingRules((prev) => [...prev, created])
+      setRuleTargetUrl('')
+    } catch (err) {
+      setDrawerError(err instanceof Error ? err.message : 'Unable to add routing rule')
+    } finally {
+      setAddingRule(false)
+    }
+  }
+
+  async function handleDeleteRoutingRule(ruleId: number) {
+    if (!editingLink) return
+    try {
+      await deleteRoutingRule(token, editingLink.shortCode, ruleId)
+      setRoutingRules((prev) => prev.filter((r) => r.id !== ruleId))
+    } catch (err) {
+      setDrawerError(err instanceof Error ? err.message : 'Unable to delete routing rule')
+    }
   }
 
   async function handleDrawerSubmit(event: FormEvent<HTMLFormElement>) {
@@ -891,6 +939,84 @@ export function DashboardView({ session, onSignOut, onOpenQuickShortener }: Dash
                       onChange={(e) => setFormActive(e.target.checked)}
                     />
                   </label>
+                )}
+
+                {editingLink && (
+                  <div className="space-y-3 rounded-lg border border-zinc-200 bg-zinc-50/70 p-3.5">
+                    <div className="flex items-center gap-2 text-xs font-semibold text-zinc-900">
+                      <Route className="h-3.5 w-3.5 text-blue-600" />
+                      <span>Smart Routing Rules</span>
+                    </div>
+
+                    {routingRules.length > 0 && (
+                      <div className="space-y-1.5">
+                        {routingRules.map((rule) => (
+                          <div
+                            key={rule.id}
+                            className="flex items-center justify-between gap-2 rounded-md border border-zinc-200 bg-white px-2.5 py-2 text-xs"
+                          >
+                            <div className="min-w-0">
+                              <span className="font-mono font-semibold text-zinc-900">
+                                {rule.ruleType}={rule.matchValue}
+                              </span>
+                              <p className="truncate font-mono text-[11px] text-zinc-500">
+                                &rarr; {rule.targetUrl}
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteRoutingRule(rule.id)}
+                              className="text-zinc-400 hover:text-rose-600 cursor-pointer"
+                              aria-label="Delete rule"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <select
+                        value={ruleType}
+                        onChange={(e) => {
+                          const next = e.target.value as RoutingRuleType
+                          setRuleType(next)
+                          setRuleMatchValue(next === 'DEVICE' ? 'Mobile' : next === 'COUNTRY' ? 'IN' : 'en')
+                        }}
+                        className="h-9 rounded-md border border-zinc-200 bg-white px-2 text-xs"
+                      >
+                        <option value="DEVICE">Device</option>
+                        <option value="COUNTRY">Country</option>
+                        <option value="LANGUAGE">Language</option>
+                      </select>
+                      <Input
+                        value={ruleMatchValue}
+                        onChange={(e) => setRuleMatchValue(e.target.value)}
+                        placeholder={ruleType === 'DEVICE' ? 'Mobile' : ruleType === 'COUNTRY' ? 'US' : 'en'}
+                        className="h-9 bg-white text-xs"
+                      />
+                    </div>
+                    <div className="flex gap-2">
+                      <Input
+                        type="url"
+                        value={ruleTargetUrl}
+                        onChange={(e) => setRuleTargetUrl(e.target.value)}
+                        placeholder="https://m.example.com/target"
+                        className="h-9 flex-1 bg-white font-mono text-xs"
+                      />
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={addingRule}
+                        onClick={handleAddRoutingRule}
+                        className="h-9"
+                      >
+                        {addingRule ? 'Adding...' : 'Add rule'}
+                      </Button>
+                    </div>
+                  </div>
                 )}
 
                 {drawerError && (
