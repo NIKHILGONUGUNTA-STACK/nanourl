@@ -10,6 +10,7 @@ import {
   Link2,
   LogOut,
   Megaphone,
+  Menu,
   Pencil,
   Plus,
   QrCode,
@@ -63,6 +64,7 @@ export function DashboardView({ session, onSignOut, onOpenQuickShortener }: Dash
   const [activeTab, setActiveTab] = useState<'links' | 'campaigns' | 'analytics' | 'api-keys'>('links')
   const [selectedAnalyticsCode, setSelectedAnalyticsCode] = useState<string | null>(null)
   const [qrTarget, setQrTarget] = useState<{ shortCode: string; shortUrl: string } | null>(null)
+  const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [workspaces, setWorkspaces] = useState<WorkspaceItem[]>([])
   const [selectedWorkspaceId, setSelectedWorkspaceId] = useState<number | null>(
     session.defaultWorkspaceId,
@@ -472,46 +474,133 @@ export function DashboardView({ session, onSignOut, onOpenQuickShortener }: Dash
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Mobile Top Bar */}
-        <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-zinc-200 bg-white px-4 md:hidden">
-          <div className="flex items-center gap-2">
-            <span className="flex h-7 w-7 items-center justify-center rounded-md bg-zinc-900 text-white">
-              <Link2 className="h-4 w-4" />
-            </span>
-            <select
-              aria-label="Workspace"
-              value={selectedWorkspaceId ?? ''}
-              onChange={(e) => setSelectedWorkspaceId(Number(e.target.value))}
-              className="h-8 rounded-md border border-zinc-200 bg-zinc-50 px-2 text-xs font-medium"
-            >
-              {workspaces.map((ws) => (
-                <option key={ws.id} value={ws.id}>
-                  {ws.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="flex items-center gap-1.5">
-            {(['links', 'analytics', 'campaigns', 'api-keys'] as const).map((tab) => (
-              <Button
-                key={tab}
-                variant={activeTab === tab ? 'subtle' : 'ghost'}
-                size="sm"
-                className="px-2 text-xs capitalize"
-                onClick={() => {
-                  setActiveTab(tab)
-                  if (tab === 'analytics') setSelectedAnalyticsCode(null)
-                }}
+        {/* Rounded Floating Mobile Top Bar with 3-Bar Menu */}
+        <div className="sticky top-0 z-20 px-3 pt-3 md:hidden">
+          <header className="flex h-13 items-center justify-between rounded-2xl border border-zinc-200/90 bg-white/90 px-3 shadow-[0_2px_10px_rgba(0,0,0,0.03)] backdrop-blur-md">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setMobileNavOpen(true)}
+                aria-label="Open navigation menu"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950 cursor-pointer"
               >
-                {tab === 'api-keys' ? 'Keys' : tab}
+                <Menu className="h-4 w-4" />
+              </button>
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-zinc-900 text-white">
+                <Link2 className="h-4 w-4" />
+              </span>
+              <span className="text-sm font-semibold text-zinc-950">NanoURL</span>
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <Button size="sm" className="h-8 rounded-xl px-3 text-xs" onClick={openCreateDrawer}>
+                <Plus className="h-3.5 w-3.5" />
+                Nano
               </Button>
-            ))}
-            <Button variant="ghost" size="icon" onClick={onSignOut} aria-label="Sign out">
-              <LogOut className="h-4 w-4" />
-            </Button>
-          </div>
-        </header>
+            </div>
+          </header>
+        </div>
+
+        {/* Mobile 3-Bar Slide-Out Drawer */}
+        <AnimatePresence>
+          {mobileNavOpen && (
+            <div className="fixed inset-0 z-50 flex md:hidden">
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onClick={() => setMobileNavOpen(false)}
+                className="fixed inset-0 bg-zinc-950/35 backdrop-blur-[1px]"
+              />
+              <motion.aside
+                initial={{ x: '-100%' }}
+                animate={{ x: 0 }}
+                exit={{ x: '-100%' }}
+                transition={springSnappy}
+                className="relative z-10 flex h-full w-72 flex-col border-r border-zinc-200 bg-white p-5 shadow-2xl"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="flex items-center gap-2 font-semibold text-zinc-950">
+                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-zinc-900 text-white">
+                      <Link2 className="h-4 w-4" />
+                    </span>
+                    NanoURL
+                  </span>
+                  <Button variant="ghost" size="icon" onClick={() => setMobileNavOpen(false)} aria-label="Close menu">
+                    <X className="h-4 w-4" />
+                  </Button>
+                </div>
+
+                <div className="mt-5 space-y-1.5">
+                  <span className="text-[11px] font-medium tracking-wider text-zinc-400 uppercase">
+                    Workspace
+                  </span>
+                  <select
+                    aria-label="Workspace"
+                    value={selectedWorkspaceId ?? ''}
+                    onChange={(e) => setSelectedWorkspaceId(Number(e.target.value))}
+                    className="h-9 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 text-xs font-medium text-zinc-900"
+                  >
+                    {workspaces.map((ws) => (
+                      <option key={ws.id} value={ws.id}>
+                        {ws.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <nav className="mt-5 flex-1 space-y-1">
+                  {([
+                    { id: 'links', label: 'Links', icon: Link2 },
+                    { id: 'analytics', label: 'Analytics', icon: BarChart3 },
+                    { id: 'campaigns', label: 'Campaigns', icon: Megaphone },
+                    { id: 'api-keys', label: 'API Keys', icon: KeyRound },
+                  ] as const).map((item) => {
+                    const Icon = item.icon
+                    const active = activeTab === item.id
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => {
+                          setActiveTab(item.id)
+                          if (item.id === 'analytics') setSelectedAnalyticsCode(null)
+                          setMobileNavOpen(false)
+                        }}
+                        className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium cursor-pointer ${
+                          active ? 'bg-zinc-100 text-zinc-950' : 'text-zinc-600 hover:bg-zinc-50'
+                        }`}
+                      >
+                        <Icon className="h-4 w-4" />
+                        <span>{item.label}</span>
+                      </button>
+                    )
+                  })}
+                </nav>
+
+                <div className="space-y-2 border-t border-zinc-200 pt-3">
+                  <p className="truncate text-xs font-medium text-zinc-700">{session.email}</p>
+                  <div className="flex gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="flex-1 text-xs"
+                      onClick={() => {
+                        setMobileNavOpen(false)
+                        onOpenQuickShortener()
+                      }}
+                    >
+                      Quick mode
+                    </Button>
+                    <Button variant="ghost" size="icon" onClick={onSignOut} aria-label="Sign out">
+                      <LogOut className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+              </motion.aside>
+            </div>
+          )}
+        </AnimatePresence>
 
         <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
           {/* Header + Summary Metrics */}

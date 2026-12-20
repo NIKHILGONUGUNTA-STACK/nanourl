@@ -10,8 +10,11 @@ import {
   FolderKanban,
   Link2,
   Lock,
+  Menu,
   QrCode,
+  Route,
   Sparkles,
+  X,
   Zap,
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
@@ -71,6 +74,7 @@ export function App() {
   const [recentLinks, setRecentLinks] = useState<RecentLinkItem[]>(loadRecentLinks)
   const [copiedCode, setCopiedCode] = useState<string | null>(null)
   const [qrOpen, setQrOpen] = useState(false)
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   useEffect(() => {
     try {
@@ -191,50 +195,138 @@ export function App() {
   }
 
   return (
-    <div className="min-h-screen bg-white text-zinc-950 flex flex-col">
-      {/* Sticky Top Navbar — Mobile-first, scales to Desktop */}
-      <header className="sticky top-0 z-30 border-b border-zinc-200/80 bg-white/85 backdrop-blur-md">
-        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4 sm:h-16 sm:px-6">
-          <a href="/" className="flex items-center gap-2 font-semibold tracking-tight text-zinc-950">
-            <span className="flex h-7 w-7 items-center justify-center rounded-md bg-zinc-900 text-white">
-              <Link2 className="h-4 w-4" />
-            </span>
-            <span className="text-base">NanoURL</span>
-          </a>
+    <div className="min-h-screen bg-dot-grid text-zinc-950 flex flex-col">
+      {/* Floating Rounded-Corner Navbar */}
+      <div className="sticky top-0 z-30 px-3 pt-3 sm:px-6 sm:pt-4">
+        <header className="mx-auto flex h-14 max-w-5xl items-center justify-between rounded-2xl border border-zinc-200/90 bg-white/90 px-3.5 shadow-[0_2px_10px_rgba(0,0,0,0.03)] backdrop-blur-md sm:h-15 sm:px-5">
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(true)}
+              aria-label="Open menu"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-950 cursor-pointer"
+            >
+              <Menu className="h-4 w-4" />
+            </button>
+
+            <a href="/" className="flex items-center gap-2 font-semibold tracking-tight text-zinc-950">
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-zinc-900 text-white">
+                <Link2 className="h-4 w-4" />
+              </span>
+              <span className="text-base">NanoURL</span>
+            </a>
+          </div>
 
           <nav className="hidden items-center gap-6 text-sm text-zinc-500 md:flex">
             <a href="#shortener" className="transition-colors hover:text-zinc-900">
               Shorten
             </a>
             <a href="#capabilities" className="transition-colors hover:text-zinc-900">
-              Monitoring
-            </a>
-            <a href="#capabilities" className="transition-colors hover:text-zinc-900">
-              Campaigns
+              Features
             </a>
           </nav>
 
           <div className="flex items-center gap-2">
             {session ? (
-              <Button size="sm" onClick={() => setViewMode('dashboard')}>
+              <Button size="sm" className="rounded-xl" onClick={() => setViewMode('dashboard')}>
                 Dashboard
                 <ArrowRight className="h-3.5 w-3.5" />
               </Button>
             ) : (
-              <>
-                <Button variant="ghost" size="sm" onClick={() => openAuth('login')}>
-                  Sign in
-                </Button>
-                <Button size="sm" onClick={() => openAuth('register')}>
-                  <span className="sm:hidden">Track</span>
-                  <span className="hidden sm:inline">Start tracking</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Button>
-              </>
+              <Button size="sm" className="rounded-xl px-4" onClick={() => openAuth('login')}>
+                Sign in
+              </Button>
             )}
           </div>
-        </div>
-      </header>
+        </header>
+      </div>
+
+      {/* Left 3-Bar Slide-Out Menu Drawer */}
+      <AnimatePresence>
+        {mobileMenuOpen && (
+          <div className="fixed inset-0 z-50 flex">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setMobileMenuOpen(false)}
+              className="fixed inset-0 bg-zinc-950/35 backdrop-blur-[1px]"
+            />
+            <motion.aside
+              initial={{ x: '-100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '-100%' }}
+              transition={springSnappy}
+              className="relative z-10 flex h-full w-72 flex-col border-r border-zinc-200 bg-white p-5 shadow-2xl"
+            >
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-2 font-semibold text-zinc-950">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-zinc-900 text-white">
+                    <Link2 className="h-4 w-4" />
+                  </span>
+                  NanoURL
+                </span>
+                <Button variant="ghost" size="icon" onClick={() => setMobileMenuOpen(false)} aria-label="Close menu">
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
+
+              <div className="mt-6 flex-1 space-y-1 text-sm">
+                <a
+                  href="#shortener"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="block rounded-lg px-3 py-2 font-medium text-zinc-800 hover:bg-zinc-100"
+                >
+                  Quick Shortener
+                </a>
+                <a
+                  href="#capabilities"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="block rounded-lg px-3 py-2 font-medium text-zinc-800 hover:bg-zinc-100"
+                >
+                  Features
+                </a>
+              </div>
+
+              <div className="space-y-2 border-t border-zinc-200 pt-4">
+                {session ? (
+                  <Button
+                    className="w-full"
+                    onClick={() => {
+                      setMobileMenuOpen(false)
+                      setViewMode('dashboard')
+                    }}
+                  >
+                    Open Dashboard
+                  </Button>
+                ) : (
+                  <>
+                    <Button
+                      variant="outline"
+                      className="w-full"
+                      onClick={() => {
+                        setMobileMenuOpen(false)
+                        openAuth('login')
+                      }}
+                    >
+                      Sign in
+                    </Button>
+                    <Button
+                      className="w-full"
+                      onClick={() => {
+                        setMobileMenuOpen(false)
+                        openAuth('register')
+                      }}
+                    >
+                      Create free account
+                    </Button>
+                  </>
+                )}
+              </div>
+            </motion.aside>
+          </div>
+        )}
+      </AnimatePresence>
 
       <AuthModal
         open={authModalOpen}
@@ -316,7 +408,7 @@ export function App() {
                         disabled={isSubmitting}
                         className="h-11 flex-1 sm:flex-initial sm:px-6"
                       >
-                        {isSubmitting ? 'Shortening...' : 'Shorten URL'}
+                        {isSubmitting ? 'Shortening...' : 'Nano'}
                       </Button>
                     </div>
                   </div>
@@ -540,47 +632,61 @@ export function App() {
           {/* Feature Preview Strip */}
           <section
             id="capabilities"
-            className="mx-auto mt-14 grid max-w-4xl grid-cols-1 gap-4 sm:mt-20 sm:grid-cols-3"
+            className="mx-auto mt-14 grid max-w-5xl grid-cols-1 gap-4 sm:mt-20 sm:grid-cols-2 lg:grid-cols-4"
           >
             <motion.div
               whileHover={{ y: -2 }}
               transition={springSnappy}
-              className="rounded-lg border border-zinc-200 bg-white p-5"
+              className="rounded-xl border border-zinc-200 bg-white p-5"
             >
               <div className="mb-3 flex h-8 w-8 items-center justify-center rounded-md bg-zinc-100 text-zinc-900">
                 <Zap className="h-4 w-4" />
               </div>
               <h3 className="text-sm font-semibold text-zinc-950">Instant Shortening</h3>
               <p className="mt-1 text-xs leading-relaxed text-zinc-500">
-                Create short links immediately with zero sign-up. Built for low-latency 302 redirects.
+                Paste any URL and hit Nano with zero sign-up. Built for low-latency 302 redirects.
               </p>
             </motion.div>
 
             <motion.div
               whileHover={{ y: -2 }}
               transition={springSnappy}
-              className="rounded-lg border border-zinc-200 bg-white p-5"
+              className="rounded-xl border border-zinc-200 bg-white p-5"
             >
               <div className="mb-3 flex h-8 w-8 items-center justify-center rounded-md bg-blue-50 text-blue-600">
                 <BarChart3 className="h-4 w-4" />
               </div>
-              <h3 className="text-sm font-semibold text-zinc-950">Traffic Monitoring</h3>
+              <h3 className="text-sm font-semibold text-zinc-950">Traffic Analytics</h3>
               <p className="mt-1 text-xs leading-relaxed text-zinc-500">
-                Sign in to track click counts, last-accessed timestamps, and link status in real time.
+                Monitor clicks over time, top referrers, devices, and countries in real time.
               </p>
             </motion.div>
 
             <motion.div
               whileHover={{ y: -2 }}
               transition={springSnappy}
-              className="rounded-lg border border-zinc-200 bg-white p-5"
+              className="rounded-xl border border-zinc-200 bg-white p-5"
+            >
+              <div className="mb-3 flex h-8 w-8 items-center justify-center rounded-md bg-indigo-50 text-indigo-600">
+                <Route className="h-4 w-4" />
+              </div>
+              <h3 className="text-sm font-semibold text-zinc-950">Smart Routing</h3>
+              <p className="mt-1 text-xs leading-relaxed text-zinc-500">
+                Route visitors dynamically by device, country, or language with fallback safety.
+              </p>
+            </motion.div>
+
+            <motion.div
+              whileHover={{ y: -2 }}
+              transition={springSnappy}
+              className="rounded-xl border border-zinc-200 bg-white p-5"
             >
               <div className="mb-3 flex h-8 w-8 items-center justify-center rounded-md bg-emerald-50 text-emerald-600">
                 <FolderKanban className="h-4 w-4" />
               </div>
-              <h3 className="text-sm font-semibold text-zinc-950">Workspaces &amp; Campaigns</h3>
+              <h3 className="text-sm font-semibold text-zinc-950">Campaigns &amp; API Keys</h3>
               <p className="mt-1 text-xs leading-relaxed text-zinc-500">
-                Organize links into folders, attach UTM campaigns, edit destinations, or deactivate anytime.
+                Organize folders, attach UTM campaigns, generate QR codes, and automate via API.
               </p>
             </motion.div>
           </section>
