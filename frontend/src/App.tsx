@@ -190,13 +190,36 @@ export function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F3F1EC] text-[#252420] flex flex-col">
+    <div className="relative min-h-screen overflow-x-hidden bg-[#F3F1EC] text-[#252420] flex flex-col">
+      {/* Sweeping Atmospheric Gradient (Baby Blue -> Paper Light Canvas) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[560px] sm:h-[620px]"
+        style={{
+          background:
+            'radial-gradient(115% 85% at 50% 0%, #172554 0%, #1E40AF 24%, #2563EB 44%, #60A5FA 64%, #DBEAFE 80%, #F3F1EC 100%)',
+        }}
+      />
+
+      {/* Luminous Curved Horizon Arc above the Hero Tagline */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute left-1/2 top-[118px] h-[520px] w-[1100px] -translate-x-1/2 rounded-full sm:top-[130px] sm:h-[680px] sm:w-[1400px]"
+        style={{
+          borderTop: '1.5px solid rgba(255, 255, 255, 0.72)',
+          boxShadow:
+            '0 -10px 45px rgba(147, 197, 253, 0.75), 0 -2px 14px rgba(255, 255, 255, 0.9), inset 0 18px 40px -18px rgba(255, 255, 255, 0.45)',
+          background:
+            'radial-gradient(50% 25% at 50% 0%, rgba(255, 255, 255, 0.22) 0%, rgba(147, 197, 253, 0.08) 55%, transparent 100%)',
+        }}
+      />
+
       {/* Liquid-Glass Rounded Navbar: Left name only, Right Sign in */}
       <div className="sticky top-0 z-30 px-4 pt-4 sm:px-6 sm:pt-5">
-        <header className="liquid-glass mx-auto flex h-14 max-w-5xl items-center justify-between rounded-full px-5 sm:h-15 sm:px-6">
+        <header className="mx-auto flex h-14 max-w-5xl items-center justify-between rounded-full border border-white/25 bg-white/15 px-5 shadow-[0_4px_24px_rgba(23,37,84,0.12)] backdrop-blur-xl sm:h-15 sm:px-6">
           <a
             href="/"
-            className="text-base font-bold tracking-tight text-[#252420] transition-opacity hover:opacity-80 sm:text-lg"
+            className="text-base font-bold tracking-tight text-white transition-opacity hover:opacity-85 sm:text-lg"
           >
             NanoURL
           </a>
@@ -204,7 +227,7 @@ export function App() {
           {session ? (
             <Button
               size="sm"
-              className="rounded-full bg-[#252420] px-4 text-[#F3F1EC] hover:bg-[#3C3A36]"
+              className="rounded-full bg-white px-4 text-[#172554] hover:bg-[#EEF6FF]"
               onClick={() => setViewMode('dashboard')}
             >
               Dashboard
@@ -213,7 +236,7 @@ export function App() {
           ) : (
             <Button
               size="sm"
-              className="rounded-full bg-[#252420] px-4 text-[#F3F1EC] hover:bg-[#3C3A36]"
+              className="rounded-full bg-white px-4 text-[#172554] hover:bg-[#EEF6FF]"
               onClick={() => openAuth('login')}
             >
               Sign in
@@ -237,17 +260,7 @@ export function App() {
       />
 
       {/* Centered Hero with Animated Pixel Squares on Left & Right */}
-      <main className="relative flex flex-1 flex-col items-center justify-center overflow-hidden px-4 py-12 sm:px-6 sm:py-16">
-        {/* Soft Paper/Baby Blue/Amber Glow ambient wash */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-24 left-1/4 h-72 w-72 rounded-full bg-[#DBEAFE]/55 blur-3xl"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-24 right-1/4 h-72 w-72 rounded-full bg-[#FFE7B8]/55 blur-3xl"
-        />
-
+      <main className="relative flex flex-1 flex-col items-center justify-center overflow-hidden px-4 pt-16 pb-16 sm:px-6 sm:pt-20 sm:pb-20">
         <PixelField />
 
         <div className="relative z-10 mx-auto w-full max-w-2xl text-center">
@@ -256,11 +269,11 @@ export function App() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
           >
-            <h1 className="text-4xl font-extrabold tracking-tight text-[#252420] sm:text-6xl sm:leading-[1.08]">
+            <h1 className="text-4xl font-extrabold tracking-tight text-white drop-shadow-[0_2px_18px_rgba(23,37,84,0.35)] sm:text-6xl sm:leading-[1.08]">
               Your links deserve better.
             </h1>
 
-            <p className="mx-auto mt-5 max-w-xl text-sm leading-relaxed text-[#6D6C67] sm:text-base">
+            <p className="mx-auto mt-5 max-w-xl text-sm leading-relaxed text-[#EEF6FF]/95 sm:text-base">
               Shorten, manage, and track your links effortlessly. Create branded URLs, uncover click
               insights, and keep every campaign organized—all in one powerful workspace.
             </p>
@@ -297,7 +310,7 @@ export function App() {
               <button
                 type="button"
                 onClick={() => setShowExpiration((prev) => !prev)}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#6D6C67] transition-colors hover:text-[#252420] cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#172554]/80 transition-colors hover:text-[#172554] cursor-pointer"
               >
                 <CalendarClock className="h-3.5 w-3.5" />
                 {showExpiration ? 'Hide expiration' : 'Set optional expiry'}
