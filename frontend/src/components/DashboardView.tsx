@@ -355,9 +355,9 @@ export function DashboardView({ session, onSignOut, onOpenQuickShortener }: Dash
   }
 
   return (
-    <div className="min-h-screen bg-zinc-50/70 text-zinc-950 flex flex-col md:flex-row">
+    <div className="min-h-screen bg-[#F3F1EC] text-[#252420] flex flex-col md:flex-row">
       {/* Desktop Sidebar (240px) */}
-      <aside className="hidden w-60 shrink-0 flex-col border-r border-zinc-200 bg-white p-4 md:flex">
+      <aside className="hidden w-60 shrink-0 flex-col border-r border-[#DBD7D2] bg-white p-4 md:flex">
         <div className="flex items-center justify-between">
           <button
             type="button"

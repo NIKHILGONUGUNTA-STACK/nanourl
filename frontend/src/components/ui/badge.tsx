@@ -10,9 +10,9 @@ export function Badge({ className, variant = 'default', ...props }: BadgeProps) 
     <span
       className={cn(
         'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium',
-        variant === 'default' && 'bg-zinc-100 text-zinc-700',
-        variant === 'success' && 'bg-emerald-50 text-emerald-700 border border-emerald-200/80',
-        variant === 'outline' && 'border border-zinc-200 bg-white text-zinc-600',
+        variant === 'default' && 'bg-[#EDEBE6] text-[#54524E]',
+        variant === 'success' && 'bg-[#EEF6FF] text-[#1E40AF] border border-[#BFDBFE]',
+        variant === 'outline' && 'border border-[#DBD7D2] bg-white text-[#6D6C67]',
         className,
       )}
       {...props}

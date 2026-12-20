@@ -54,6 +54,13 @@
 }
 
 @layer base {
+  :root,
+  html {
+    color-scheme: light;
+    background-color: #f3f1ec;
+    color: #252420;
+  }
+
   body {
     font-family: var(--font-sans);
     background-color: #f3f1ec;
