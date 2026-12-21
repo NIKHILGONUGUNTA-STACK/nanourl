@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { AnimatePresence, motion } from 'motion/react'
+import { AnimatePresence, MotionConfig, motion } from 'motion/react'
 import {
   ArrowRight,
   BarChart3,
@@ -12,11 +12,11 @@ import {
   QrCode,
   Route,
   ShieldCheck,
+  X,
 } from 'lucide-react'
 import { AuthModal } from '@/components/AuthModal'
 import { DashboardView } from '@/components/DashboardView'
 import { LinkErrorView } from '@/components/LinkErrorView'
-import { PixelField } from '@/components/PixelField'
 import { QrCodeModal } from '@/components/QrCodeModal'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -32,6 +32,44 @@ const springSnappy = {
   damping: 32,
   mass: 0.8,
 }
+
+const CAPABILITIES = [
+  { label: 'Click Insights', icon: BarChart3 },
+  { label: 'Link Security', icon: ShieldCheck },
+  { label: 'Auto Expiry', icon: Clock },
+  { label: 'Smart Routing', icon: Route },
+] as const
+
+const WAVE_BANDS = [
+  'M0 16 Q180 12 360 15 T720 14 T1080 15 T1440 13 L1440 19 L0 19 Z',
+  'M0 32 Q240 27 480 31 T960 30 T1440 33 L1440 38 L0 38 Z',
+  'M0 54 Q210 47 420 53 T840 52 T1260 54 T1440 51 L1440 60 L0 60 Z',
+  'M0 80 Q280 72 560 79 T1120 77 T1440 82 L1440 90 L0 90 Z',
+  'M0 112 Q220 103 460 110 T980 109 T1440 114 L1440 126 L0 126 Z',
+  'M0 146 Q260 138 540 145 T1060 143 T1440 147 L1440 164 L0 164 Z',
+] as const
+
+const WATER_GLINTS = [
+  { x: 642, y: 6, w: 156, h: 1.8, o: 0.92 },
+  { x: 608, y: 12, w: 224, h: 2.1, o: 0.82 },
+  { x: 632, y: 19, w: 176, h: 1.8, o: 0.78 },
+  { x: 584, y: 27, w: 272, h: 2.4, o: 0.68 },
+  { x: 616, y: 36, w: 208, h: 2.2, o: 0.62 },
+  { x: 560, y: 46, w: 320, h: 2.8, o: 0.54 },
+  { x: 598, y: 57, w: 244, h: 2.6, o: 0.48 },
+  { x: 538, y: 69, w: 364, h: 3.1, o: 0.42 },
+  { x: 572, y: 83, w: 296, h: 3.0, o: 0.36 },
+  { x: 510, y: 98, w: 420, h: 3.6, o: 0.30 },
+  { x: 545, y: 114, w: 350, h: 3.4, o: 0.26 },
+  { x: 478, y: 132, w: 484, h: 4.0, o: 0.22 },
+  { x: 446, y: 152, w: 548, h: 4.4, o: 0.17 },
+  { x: 96, y: 24, w: 140, h: 1.4, o: 0.18 },
+  { x: 1188, y: 26, w: 152, h: 1.4, o: 0.18 },
+  { x: 24, y: 64, w: 186, h: 1.8, o: 0.14 },
+  { x: 1218, y: 68, w: 176, h: 1.8, o: 0.14 },
+  { x: 124, y: 118, w: 204, h: 2.2, o: 0.12 },
+  { x: 1106, y: 122, w: 220, h: 2.2, o: 0.12 },
+] as const
 
 function loadRecentLinks(): RecentLinkItem[] {
   try {
@@ -169,337 +207,361 @@ export function App() {
     const reason =
       reasonParam === 'expired' || reasonParam === 'inactive' ? reasonParam : 'not-found'
     return (
-      <LinkErrorView
-        reason={reason}
-        onBackHome={() => {
-          window.history.replaceState({}, '', '/')
-          setViewMode('quick')
-        }}
-      />
+      <MotionConfig reducedMotion="user">
+        <LinkErrorView
+          reason={reason}
+          onBackHome={() => {
+            window.history.replaceState({}, '', '/')
+            setViewMode('quick')
+          }}
+        />
+      </MotionConfig>
     )
   }
 
   if (session && viewMode === 'dashboard') {
     return (
-      <DashboardView
-        session={session}
-        onSignOut={handleSignOut}
-        onOpenQuickShortener={() => setViewMode('quick')}
-      />
+      <MotionConfig reducedMotion="user">
+        <DashboardView
+          session={session}
+          onSignOut={handleSignOut}
+          onOpenQuickShortener={() => setViewMode('quick')}
+        />
+      </MotionConfig>
     )
   }
 
   return (
-    <div className="relative flex h-dvh flex-col overflow-hidden bg-white text-[#252420]">
-      {/* Gold Sunset Gradient from Top, Fading Smoothly at the Middle */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-[58%]"
-        style={{
-          background:
-            'radial-gradient(80% 70% at 50% 34%, rgba(255, 249, 235, 0.7) 0%, rgba(255, 210, 138, 0.24) 55%, transparent 100%), linear-gradient(180deg, #E6891D 0%, #FFB340 24%, #FFC464 44%, #FFE7B8 72%, #FFF9EB 88%, #FFFFFF 100%)',
-        }}
-      />
+    <MotionConfig reducedMotion="user">
+      <div className="sunset-sky relative flex h-dvh flex-col overflow-hidden text-[#252420]">
+        {/* Atmospheric Outer Halo Behind the Sun */}
+        <motion.div
+          aria-hidden="true"
+          animate={{ scale: [1, 1.03, 1], opacity: [0.84, 0.96, 0.84] }}
+          transition={{ duration: 10, repeat: Infinity, ease: 'easeInOut' }}
+          className="sunset-sun-halo pointer-events-none absolute left-1/2 bottom-[7dvh] h-[min(148vw,720px)] w-[min(148vw,720px)] -translate-x-1/2 rounded-full blur-2xl sm:bottom-[3dvh] sm:h-[min(90dvh,760px)] sm:w-[min(90dvh,760px)]"
+        />
 
-      {/* Smooth Rising White Sun Curve Holding the Hero Content */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 top-[24%] flex flex-col sm:top-[22%]"
-      >
-        <svg
-          viewBox="0 0 1440 120"
-          preserveAspectRatio="none"
-          className="block h-16 w-full shrink-0 sm:h-24 md:h-28"
+        {/* Luminous White-Gold Sun Orb Holding the Hero */}
+        <div
+          aria-hidden="true"
+          className="sunset-sun-core pointer-events-none absolute left-1/2 bottom-[13dvh] h-[min(132vw,540px)] w-[min(132vw,540px)] -translate-x-1/2 rounded-full sm:bottom-[8.5dvh] sm:h-[min(73dvh,640px)] sm:w-[min(73dvh,640px)]"
+        />
+
+        {/* Calm Sunlit Ocean Horizon Strip */}
+        <div
+          aria-hidden="true"
+          className="sunset-ocean pointer-events-none absolute inset-x-0 bottom-0 h-[17dvh] min-h-[104px] max-h-[196px]"
         >
-          <path d="M0,120 Q720,-60 1440,120 Z" fill="#FFFFFF" />
-        </svg>
-        <div className="flex-1 bg-white" />
-      </div>
-
-      {/* Liquid-Glass Rounded Navbar: Left name only, Right Sign in */}
-      <div className="relative z-30 shrink-0 px-4 pt-3.5 sm:px-6 sm:pt-4">
-        <header className="mx-auto flex h-13 max-w-5xl items-center justify-between rounded-full border border-white/50 bg-white/30 px-5 shadow-[0_4px_20px_rgba(155,90,14,0.08)] backdrop-blur-xl sm:h-14 sm:px-6">
-          <a
-            href="/"
-            className="text-base font-bold tracking-tight text-[#252420] transition-opacity hover:opacity-80 sm:text-lg"
+          <div className="sunset-horizon-flare absolute inset-x-0 -top-2 h-4" />
+          <div className="h-px w-full bg-gradient-to-r from-[#A58360]/40 via-[#FFF9EB]/90 to-[#A58360]/40" />
+          <svg
+            viewBox="0 0 1440 180"
+            preserveAspectRatio="none"
+            className="h-full w-full"
           >
-            NanoURL
-          </a>
+            <defs>
+              <linearGradient id="sun-shimmer" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="#FFF9EB" stopOpacity="0" />
+                <stop offset="32%" stopColor="#FFE7B8" stopOpacity="0.65" />
+                <stop offset="50%" stopColor="#FFFFFF" stopOpacity="0.98" />
+                <stop offset="68%" stopColor="#FFE7B8" stopOpacity="0.65" />
+                <stop offset="100%" stopColor="#FFF9EB" stopOpacity="0" />
+              </linearGradient>
+              <linearGradient id="wave-trough" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stopColor="#5C4736" stopOpacity="0.24" />
+                <stop offset="100%" stopColor="#5C4736" stopOpacity="0" />
+              </linearGradient>
+              <linearGradient id="sun-path" x1="50%" y1="0%" x2="50%" y2="100%">
+                <stop offset="0%" stopColor="#FFFDF7" stopOpacity="0.7" />
+                <stop offset="45%" stopColor="#FFD28A" stopOpacity="0.34" />
+                <stop offset="100%" stopColor="#FFB340" stopOpacity="0.06" />
+              </linearGradient>
+            </defs>
 
-          {session ? (
-            <Button
-              size="sm"
-              className="rounded-full bg-[#252420] px-4 text-white hover:bg-[#3C3A36]"
-              onClick={() => setViewMode('dashboard')}
+            {/* Tapered sun reflection column */}
+            <polygon points="628,0 812,0 990,180 450,180" fill="url(#sun-path)" />
+
+            {/* Subtle layered wave troughs */}
+            {WAVE_BANDS.map((d, i) => (
+              <path key={i} d={d} fill="url(#wave-trough)" />
+            ))}
+
+            {/* Shimmering horizontal highlights */}
+            <g className="ocean-shimmer">
+              {WATER_GLINTS.map((g, i) => (
+                <rect
+                  key={i}
+                  x={g.x}
+                  y={g.y}
+                  width={g.w}
+                  height={g.h}
+                  rx={g.h / 2}
+                  fill="url(#sun-shimmer)"
+                  opacity={g.o}
+                />
+              ))}
+            </g>
+          </svg>
+        </div>
+
+        {/* Liquid-Glass Capsule Navbar: Left name only, Right Sign In */}
+        <div className="relative z-30 shrink-0 px-4 pt-3.5 sm:px-6 sm:pt-5">
+          <header className="liquid-glass mx-auto flex h-13 max-w-5xl items-center justify-between rounded-full px-5 sm:h-14 sm:px-6">
+            <a
+              href="/"
+              className="text-[15px] font-semibold tracking-[-0.02em] text-[#252420] transition-opacity hover:opacity-75 sm:text-base"
             >
-              Dashboard
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Button>
-          ) : (
-            <Button
-              size="sm"
-              className="rounded-full bg-[#252420] px-4 text-white hover:bg-[#3C3A36]"
-              onClick={() => openAuth('login')}
+              NanoURL
+            </a>
+
+            {session ? (
+              <Button
+                size="sm"
+                className="h-9 rounded-full bg-[#252420] px-4 text-xs font-semibold text-[#F3F1EC] hover:bg-[#3C3A36]"
+                onClick={() => setViewMode('dashboard')}
+              >
+                Dashboard
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Button>
+            ) : (
+              <Button
+                size="sm"
+                className="h-9 rounded-full bg-[#252420] px-4.5 text-xs font-semibold text-[#F3F1EC] hover:bg-[#3C3A36]"
+                onClick={() => openAuth('login')}
+              >
+                Sign In
+              </Button>
+            )}
+          </header>
+        </div>
+
+        <AuthModal
+          open={authModalOpen}
+          initialMode={authModalMode}
+          onClose={() => setAuthModalOpen(false)}
+          onAuthenticated={handleAuthenticated}
+        />
+
+        <QrCodeModal
+          open={qrOpen && latestResult !== null}
+          shortCode={latestResult?.shortCode ?? ''}
+          shortUrl={latestResult?.shortUrl ?? ''}
+          onClose={() => setQrOpen(false)}
+        />
+
+        {/* Hero Content Centered Inside the Sun Orb — Strict Single Viewport */}
+        <main className="relative z-10 flex min-h-0 flex-1 flex-col items-center justify-center px-5 pb-[12dvh] sm:px-6 sm:pb-[11dvh]">
+          <div className="mx-auto w-full max-w-[540px] text-center">
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
             >
-              Sign in
-            </Button>
-          )}
-        </header>
-      </div>
+              <h1 className="text-[2.15rem] font-bold leading-[1.06] tracking-[-0.03em] text-[#252420] sm:text-5xl lg:text-[3.3rem]">
+                Your{' '}
+                <span className="font-bold italic tracking-[-0.02em] text-[#9B5A0E]">links</span>
+                <br />
+                deserve better.
+              </h1>
 
-      <AuthModal
-        open={authModalOpen}
-        initialMode={authModalMode}
-        onClose={() => setAuthModalOpen(false)}
-        onAuthenticated={handleAuthenticated}
-      />
+              <p className="mx-auto mt-3.5 max-w-[440px] text-[13px] leading-[1.58] text-[#54524E] sm:mt-4 sm:text-[14.5px]">
+                Shorten, manage, and track your links effortlessly. Create branded URLs, uncover
+                click insights, and keep every campaign organized—all in one powerful workspace.
+              </p>
+            </motion.div>
 
-      <QrCodeModal
-        open={qrOpen && latestResult !== null}
-        shortCode={latestResult?.shortCode ?? ''}
-        shortUrl={latestResult?.shortUrl ?? ''}
-        onClose={() => setQrOpen(false)}
-      />
-
-      {/* Centered Hero Inside the White Sun Curve — Fits Single Viewport */}
-      <main className="relative z-10 flex min-h-0 flex-1 flex-col items-center justify-center px-4 pt-[16dvh] pb-6 sm:px-6 sm:pt-[15dvh] sm:pb-8">
-        <PixelField />
-
-        <div className="relative z-10 mx-auto w-full max-w-2xl text-center">
-          <motion.div
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-          >
-            <h1 className="text-3xl font-extrabold tracking-tight text-[#252420] sm:text-5xl lg:text-6xl sm:leading-[1.08]">
-              Your links deserve better.
-            </h1>
-
-            <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-[#6D6C67] sm:mt-4 sm:text-base">
-              Shorten, manage, and track your links effortlessly. Create branded URLs, uncover click
-              insights, and keep every campaign organized—all in one powerful workspace.
-            </p>
-          </motion.div>
-
-          {/* White Rounded URL Field with Black "nano it!" Button Inside */}
-          <motion.form
-            onSubmit={handleShorten}
-            initial={{ opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.48, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
-            className="mx-auto mt-6 w-full max-w-xl space-y-2 sm:mt-7"
-          >
-            <div className="flex items-center gap-2 rounded-full border border-[#DBD7D2] bg-white p-1.5 pl-4 shadow-[0_8px_28px_rgba(37,36,32,0.06)] transition-all focus-within:border-[#A3A19D] focus-within:ring-4 focus-within:ring-[#FFD28A]/35">
-              <Link2 className="h-4 w-4 shrink-0 text-[#888681]" />
-              <input
-                type="url"
-                value={urlInput}
-                onChange={(e) => setUrlInput(e.target.value)}
-                placeholder="Paste your long link here..."
-                aria-label="Destination URL"
-                className="h-10 min-w-0 flex-1 bg-transparent font-mono text-xs text-[#252420] placeholder:text-[#888681] focus:outline-none sm:text-sm"
-              />
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="h-10 shrink-0 rounded-full bg-[#252420] px-5 text-sm font-semibold text-white transition-all hover:bg-[#3C3A36] active:scale-[0.97] disabled:opacity-60 cursor-pointer"
-              >
-                {isSubmitting ? '...' : 'nano it!'}
-              </button>
-            </div>
-
-            <div className="flex items-center justify-center gap-3">
-              <button
-                type="button"
-                onClick={() => setShowExpiration((prev) => !prev)}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#6D6C67] transition-colors hover:text-[#252420] cursor-pointer"
-              >
-                <CalendarClock className="h-3.5 w-3.5" />
-                {showExpiration ? 'Hide expiration' : 'Set optional expiry'}
-              </button>
-            </div>
-
-            <AnimatePresence initial={false}>
-              {showExpiration && (
-                <motion.div
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: 'auto' }}
-                  exit={{ opacity: 0, height: 0 }}
-                  transition={springSnappy}
-                  className="overflow-hidden"
+            {/* Pure White Pill URL Field with Charcoal "nano it!" Button Inside */}
+            <motion.form
+              onSubmit={handleShorten}
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.48, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+              className="mx-auto mt-5 w-full max-w-[490px] space-y-2.5 sm:mt-6"
+            >
+              <div className="flex items-center gap-2 rounded-full border border-[#DBD7D2]/90 bg-white p-1.5 pl-4 shadow-[0_10px_30px_rgba(155,90,14,0.10),0_1px_2px_rgba(37,36,32,0.04)] transition-all focus-within:border-[#C9A67D] focus-within:ring-4 focus-within:ring-[#FFD28A]/45">
+                <Link2 className="h-4 w-4 shrink-0 text-[#6D6C67]" />
+                <input
+                  type="url"
+                  value={urlInput}
+                  onChange={(e) => setUrlInput(e.target.value)}
+                  placeholder="Paste your long link here..."
+                  aria-label="Destination URL"
+                  autoComplete="url"
+                  spellCheck={false}
+                  className="h-9 min-w-0 flex-1 bg-transparent font-mono text-xs text-[#252420] placeholder:text-[#888681] focus:outline-none sm:h-10 sm:text-[13.5px]"
+                />
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="h-9 shrink-0 rounded-full bg-[#252420] px-5 text-xs font-semibold text-[#F3F1EC] transition-all hover:bg-[#3C3A36] active:scale-[0.97] disabled:opacity-60 cursor-pointer sm:h-10 sm:px-6 sm:text-[13.5px]"
                 >
-                  <div className="mx-auto flex max-w-sm items-center justify-between gap-2 rounded-xl border border-[#DBD7D2] bg-white px-3 py-1.5">
-                    <label htmlFor="expires-at" className="text-xs font-medium text-[#54524E]">
-                      Expires at
-                    </label>
-                    <input
-                      id="expires-at"
-                      type="datetime-local"
-                      value={expiresAtLocal}
-                      onChange={(e) => setExpiresAtLocal(e.target.value)}
-                      className="rounded-md border border-[#DBD7D2] bg-white px-2 py-1 text-xs text-[#252420] focus:outline-none"
-                    />
-                  </div>
+                  {isSubmitting ? '...' : 'nano it!'}
+                </button>
+              </div>
+
+              <div className="flex items-center justify-center">
+                <button
+                  type="button"
+                  onClick={() => setShowExpiration((prev) => !prev)}
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[#54524E] transition-colors hover:text-[#252420] cursor-pointer"
+                >
+                  <CalendarClock className="h-3.5 w-3.5" />
+                  {showExpiration ? 'Hide expiration' : 'Set optional expiry'}
+                </button>
+              </div>
+
+              <AnimatePresence initial={false}>
+                {showExpiration && (
+                  <motion.div
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: 'auto' }}
+                    exit={{ opacity: 0, height: 0 }}
+                    transition={springSnappy}
+                    className="overflow-hidden"
+                  >
+                    <div className="mx-auto flex max-w-xs items-center justify-between gap-2 rounded-full border border-[#DBD7D2] bg-white px-4 py-1.5 shadow-xs">
+                      <label htmlFor="expires-at" className="text-xs font-medium text-[#54524E]">
+                        Expires
+                      </label>
+                      <input
+                        id="expires-at"
+                        type="datetime-local"
+                        value={expiresAtLocal}
+                        onChange={(e) => setExpiresAtLocal(e.target.value)}
+                        className="bg-transparent text-xs text-[#252420] focus:outline-none"
+                      />
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              <AnimatePresence>
+                {errorMessage && (
+                  <motion.p
+                    initial={{ opacity: 0, y: -4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    className="text-xs font-medium text-[#9B5A0E]"
+                  >
+                    {errorMessage}
+                  </motion.p>
+                )}
+              </AnimatePresence>
+            </motion.form>
+
+            {/* Instant Result Card */}
+            <AnimatePresence mode="popLayout">
+              {latestResult && (
+                <motion.div
+                  key={latestResult.shortCode}
+                  layout
+                  initial={{ opacity: 0, y: 10, scale: 0.98 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -8, scale: 0.98 }}
+                  transition={springSnappy}
+                  className="mx-auto mt-3 max-w-[490px] text-left"
+                >
+                  <Card className="overflow-hidden border-[#DBD7D2] bg-white/95 shadow-[0_8px_28px_rgba(155,90,14,0.10)] backdrop-blur-sm">
+                    <CardContent className="flex flex-col gap-2 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="flex items-center gap-2">
+                          <Badge className="border border-[#FFE7B8] bg-[#FFF9EB] text-[#9B5A0E]">
+                            <span className="h-1.5 w-1.5 rounded-full bg-[#F59E2B]" />
+                            Ready
+                          </Badge>
+                          <p className="truncate font-mono text-[13px] font-semibold text-[#252420]">
+                            {latestResult.shortUrl}
+                          </p>
+                        </div>
+                        <p className="truncate text-[11px] text-[#6D6C67]">{latestResult.originalUrl}</p>
+                      </div>
+
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <Button
+                          type="button"
+                          size="sm"
+                          onClick={() => handleCopy(latestResult.shortUrl, latestResult.shortCode)}
+                          className="rounded-full bg-[#252420] px-3.5 text-[#F3F1EC] hover:bg-[#3C3A36]"
+                        >
+                          {copiedCode === latestResult.shortCode ? (
+                            <>
+                              <Check className="h-3.5 w-3.5 text-[#FFD28A]" />
+                              Copied
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="h-3.5 w-3.5" />
+                              Copy
+                            </>
+                          )}
+                        </Button>
+
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="icon"
+                          onClick={() => setQrOpen(true)}
+                          aria-label="Show QR code"
+                          className="h-8 w-8 rounded-full border-[#DBD7D2] text-[#252420] hover:bg-[#EDEBE6]"
+                        >
+                          <QrCode className="h-3.5 w-3.5" />
+                        </Button>
+
+                        <a
+                          href={latestResult.shortUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          aria-label="Open link"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#DBD7D2] bg-white text-[#54524E] transition-colors hover:bg-[#EDEBE6] hover:text-[#252420]"
+                        >
+                          <ExternalLink className="h-3.5 w-3.5" />
+                        </a>
+
+                        <button
+                          type="button"
+                          onClick={() => setLatestResult(null)}
+                          aria-label="Dismiss result"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#888681] transition-colors hover:bg-[#EDEBE6] hover:text-[#252420] cursor-pointer"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </CardContent>
+                  </Card>
                 </motion.div>
               )}
             </AnimatePresence>
 
-            <AnimatePresence>
-              {errorMessage && (
-                <motion.p
-                  initial={{ opacity: 0, y: -4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -4 }}
-                  className="text-xs font-medium text-[#9B5A0E]"
-                >
-                  {errorMessage}
-                </motion.p>
-              )}
-            </AnimatePresence>
-          </motion.form>
-
-          {/* Instant Result Card */}
-          <AnimatePresence mode="popLayout">
-            {latestResult && (
-              <motion.div
-                key={latestResult.shortCode}
-                layout
-                initial={{ opacity: 0, y: 10, scale: 0.98 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: -8, scale: 0.98 }}
-                transition={springSnappy}
-                className="mx-auto mt-4 max-w-xl text-left"
-              >
-                <Card className="overflow-hidden border-[#DBD7D2] bg-white shadow-[0_6px_24px_rgba(37,36,32,0.05)]">
-                  <CardContent className="flex flex-col gap-2.5 py-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="min-w-0 space-y-0.5">
-                      <Badge className="bg-[#FFF9EB] text-[#9B5A0E] border border-[#FFE7B8]">
-                        <span className="h-1.5 w-1.5 rounded-full bg-[#F59E2B]" />
-                        Ready
-                      </Badge>
-                      <p className="truncate font-mono text-sm font-semibold text-[#252420]">
-                        {latestResult.shortUrl}
-                      </p>
-                      <p className="truncate text-xs text-[#6D6C67]">{latestResult.originalUrl}</p>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <Button
-                        type="button"
-                        size="sm"
-                        onClick={() => handleCopy(latestResult.shortUrl, latestResult.shortCode)}
-                        className="rounded-full bg-[#252420] px-4 text-white hover:bg-[#3C3A36]"
-                      >
-                        {copiedCode === latestResult.shortCode ? (
-                          <>
-                            <Check className="h-3.5 w-3.5 text-[#FFD28A]" />
-                            Copied
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="h-3.5 w-3.5" />
-                            Copy
-                          </>
-                        )}
-                      </Button>
-
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="icon"
-                        onClick={() => setQrOpen(true)}
-                        aria-label="Show QR code"
-                        className="h-8 w-8 rounded-full border-[#DBD7D2] text-[#252420] hover:bg-[#EDEBE6]"
-                      >
-                        <QrCode className="h-3.5 w-3.5" />
-                      </Button>
-
-                      <a
-                        href={latestResult.shortUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        aria-label="Open link"
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#DBD7D2] bg-white text-[#54524E] transition-colors hover:bg-[#EDEBE6] hover:text-[#252420]"
-                      >
-                        <ExternalLink className="h-3.5 w-3.5" />
-                      </a>
-                    </div>
-                  </CardContent>
-                </Card>
-              </motion.div>
-            )}
-          </AnimatePresence>
-
-          {/* Compact Recent Link (single row so viewport stays scroll-free) */}
-          {recentLinks.length > 0 && !latestResult && !showExpiration && (
-            <div className="mx-auto mt-4 max-w-xl text-left">
-              {recentLinks.slice(0, 1).map((item) => (
-                <div
-                  key={item.shortCode}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-[#DBD7D2] bg-[#F3F1EC]/55 px-3.5 py-2"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate font-mono text-xs font-medium text-[#252420]">
-                      {item.shortUrl}
-                    </p>
-                    <p className="truncate text-[11px] text-[#888681]">{item.originalUrl}</p>
-                  </div>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8 text-[#54524E] hover:bg-[#EDEBE6]"
-                    onClick={() => handleCopy(item.shortUrl, item.shortCode)}
-                  >
-                    {copiedCode === item.shortCode ? (
-                      <Check className="h-3.5 w-3.5 text-[#C97415]" />
-                    ) : (
-                      <Copy className="h-3.5 w-3.5" />
-                    )}
-                  </Button>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {/* Dashboard CTA + Clean Single-Line Capabilities */}
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.48, delay: 0.16, ease: [0.22, 1, 0.36, 1] }}
-            className="mt-7 flex flex-col items-center gap-4 sm:mt-8"
-          >
-            <Button
-              size="lg"
-              onClick={() => openAuth('register')}
-              className="rounded-full border border-[#DBD7D2] bg-white px-6 text-[#252420] shadow-xs hover:bg-[#EDEBE6]"
+            {/* Open Dashboard CTA + Single-Line Brand Capabilities */}
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.48, delay: 0.16, ease: [0.22, 1, 0.36, 1] }}
+              className="mt-5 flex flex-col items-center gap-3.5 sm:mt-7 sm:gap-4.5"
             >
-              Open Dashboard
-              <ArrowRight className="h-4 w-4" />
-            </Button>
+              <Button
+                size="lg"
+                onClick={() => openAuth('register')}
+                className="h-10 rounded-full border border-[#DBD7D2]/90 bg-white/95 px-6 text-[13.5px] font-semibold text-[#252420] shadow-[0_6px_18px_rgba(155,90,14,0.08)] hover:bg-[#FFF9EB]"
+              >
+                Open Dashboard
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Button>
 
-            <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs font-medium text-[#6D6C67]">
-              <span className="inline-flex items-center gap-1.5">
-                <BarChart3 className="h-3.5 w-3.5 text-[#C97415]" />
-                Click Insights
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <ShieldCheck className="h-3.5 w-3.5 text-[#E6891D]" />
-                Link Security
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Clock className="h-3.5 w-3.5 text-[#54524E]" />
-                Auto Expiry
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Route className="h-3.5 w-3.5 text-[#9B5A0E]" />
-                Smart Routing
-              </span>
-            </div>
-          </motion.div>
-        </div>
-      </main>
-    </div>
+              <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 text-[11.5px] font-medium text-[#54524E] sm:flex-nowrap sm:text-xs">
+                {CAPABILITIES.map(({ label, icon: Icon }) => (
+                  <span key={label} className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap">
+                    <Icon className="h-3.5 w-3.5 text-[#C97415]" />
+                    {label}
+                  </span>
+                ))}
+              </div>
+            </motion.div>
+          </div>
+        </main>
+      </div>
+    </MotionConfig>
   )
 }
 
