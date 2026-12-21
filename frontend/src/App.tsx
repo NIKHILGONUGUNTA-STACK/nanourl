@@ -208,9 +208,16 @@ export function App() {
           <header className="liquid-glass mx-auto flex max-w-5xl items-center justify-between rounded-full py-1.5 pl-5 pr-1.5 sm:pl-6">
             <a
               href="/"
-              className="text-[15px] font-semibold tracking-[-0.02em] text-[#252420] transition-opacity hover:opacity-75 sm:text-base"
+              className="inline-flex items-center gap-2 text-[15px] font-bold tracking-[-0.025em] text-black transition-opacity hover:opacity-75 sm:text-base"
             >
-              NanoURL
+              <img
+                src="/nanourl-logo.png"
+                alt=""
+                width={22}
+                height={22}
+                className="h-5 w-5 shrink-0 object-contain sm:h-[22px] sm:w-[22px]"
+              />
+              <span>nanourl</span>
             </a>
 
             {session ? (
