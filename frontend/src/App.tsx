@@ -279,7 +279,7 @@ export function App() {
             </p>
           </motion.div>
 
-          {/* Stone-200 Rounded URL Field with Black "nano it!" Button Inside */}
+          {/* White Rounded URL Field with Black "nano it!" Button Inside */}
           <motion.form
             onSubmit={handleShorten}
             initial={{ opacity: 0, y: 18 }}
@@ -287,7 +287,7 @@ export function App() {
             transition={{ duration: 0.48, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
             className="mx-auto mt-9 w-full max-w-xl space-y-2.5"
           >
-            <div className="flex items-center gap-2 rounded-full border border-[#DBD7D2] bg-[#EDEBE6] p-1.5 pl-4 transition-all focus-within:border-[#A3A19D] focus-within:ring-4 focus-within:ring-[#93C5FD]/25">
+            <div className="flex items-center gap-2 rounded-full border border-[#DBD7D2] bg-white p-1.5 pl-4 shadow-[0_8px_30px_rgba(23,37,84,0.08)] transition-all focus-within:border-[#A3A19D] focus-within:ring-4 focus-within:ring-[#93C5FD]/25">
               <Link2 className="h-4 w-4 shrink-0 text-[#888681]" />
               <input
                 type="url"
