@@ -311,18 +311,7 @@ export function App() {
                 <div className="relative overflow-hidden rounded-full border border-white/80 bg-white p-1.5 pl-4 shadow-[0_14px_36px_rgba(118,16,0,0.22),0_2px_6px_rgba(37,36,32,0.06)] transition-all focus-within:ring-4 focus-within:ring-white/45">
                   <div className="flex items-center gap-2">
                     <AnimatePresence mode="wait" initial={false}>
-                      {isSubmitting ? (
-                        <motion.span
-                          key="icon-loading"
-                          initial={{ opacity: 0, scale: 0.8 }}
-                          animate={{ opacity: 1, scale: 1 }}
-                          exit={{ opacity: 0, scale: 0.8 }}
-                          transition={{ duration: 0.15 }}
-                          className="flex shrink-0 items-center text-[#E1501D]"
-                        >
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                        </motion.span>
-                      ) : latestResult ? (
+                      {latestResult ? (
                         <motion.span
                           key="icon-ready"
                           initial={{ opacity: 0, scale: 0.8 }}

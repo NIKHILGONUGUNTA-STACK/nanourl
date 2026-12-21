@@ -2,12 +2,17 @@ package com.gonugunta.nanourl.service;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Locale;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.context.request.RequestAttributes;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import com.gonugunta.nanourl.dto.request.CreateShortUrlRequest;
 import com.gonugunta.nanourl.dto.request.UpdateShortUrlRequest;
@@ -73,7 +78,7 @@ public class ShortUrlService {
         this.urlCacheService = urlCacheService;
         this.urlSafetyService = urlSafetyService;
         this.smartRoutingService = smartRoutingService;
-        this.baseUrl = baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;
+        this.baseUrl = stripTrailingSlash(baseUrl);
         this.maxAttempts = maxAttempts;
     }
 
@@ -338,6 +343,48 @@ public class ShortUrlService {
     }
 
     private String buildShortUrl(String shortCode) {
-        return baseUrl + "/" + shortCode;
+        return resolveBaseUrl() + "/" + shortCode;
+    }
+
+    private String resolveBaseUrl() {
+        if (!isLocalhostBaseUrl(baseUrl)) {
+            return baseUrl;
+        }
+        try {
+            RequestAttributes attrs = RequestContextHolder.getRequestAttributes();
+            if (attrs instanceof ServletRequestAttributes servletAttrs) {
+                var request = servletAttrs.getRequest();
+                String origin = ServletUriComponentsBuilder.fromRequest(request)
+                        .replacePath(request.getContextPath())
+                        .replaceQuery(null)
+                        .build()
+                        .toUriString();
+                String normalized = stripTrailingSlash(origin);
+                if (!normalized.isBlank() && !isLocalhostBaseUrl(normalized)) {
+                    return normalized;
+                }
+            }
+        } catch (IllegalStateException ex) {
+            // Fall back to configured baseUrl outside active servlet requests.
+        }
+        return baseUrl;
+    }
+
+    private static String stripTrailingSlash(String value) {
+        if (value == null) {
+            return "";
+        }
+        return value.endsWith("/") ? value.substring(0, value.length() - 1) : value;
+    }
+
+    private static boolean isLocalhostBaseUrl(String value) {
+        if (value == null || value.isBlank()) {
+            return true;
+        }
+        String lower = value.toLowerCase(Locale.ROOT);
+        return lower.startsWith("http://localhost")
+                || lower.startsWith("https://localhost")
+                || lower.startsWith("http://127.0.0.1")
+                || lower.startsWith("https://127.0.0.1");
     }
 }

@@ -16,7 +16,7 @@ public class ShortCodeGenerator {
     private final int codeLength;
 
     public ShortCodeGenerator(
-            @Value("${nanourl.short-code.length:12}") int codeLength) {
+            @Value("${nanourl.short-code.length:6}") int codeLength) {
 
         if (codeLength <= 0) {
             throw new IllegalArgumentException(

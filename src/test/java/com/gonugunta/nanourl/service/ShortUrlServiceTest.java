@@ -14,6 +14,9 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 import com.gonugunta.nanourl.dto.request.CreateShortUrlRequest;
 import com.gonugunta.nanourl.dto.request.UpdateShortUrlRequest;
@@ -99,6 +102,30 @@ class ShortUrlServiceTest {
         UrlResponse response = shortUrlService.createShortUrl(new CreateShortUrlRequest("https://example.com"));
 
         assertThat(response.shortUrl()).isEqualTo("https://n.example/Ab3Xy9KlmN2Q");
+    }
+
+    @Test
+    void derivesPublicOriginFromRequestWhenBaseUrlDefaultsToLocalhost() {
+        ShortUrlService localhostService = new ShortUrlService(
+                shortUrlRepository,
+                shortCodeGenerator,
+                "http://localhost:8080",
+                3
+        );
+        when(shortCodeGenerator.generate()).thenReturn("Ab3Xy9");
+        when(shortUrlRepository.existsByShortCode("Ab3Xy9")).thenReturn(false);
+
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/v1/urls");
+        request.setScheme("https");
+        request.setServerName("nanourl-fvfj.onrender.com");
+        request.setServerPort(443);
+        RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
+        try {
+            UrlResponse response = localhostService.createShortUrl(new CreateShortUrlRequest("https://example.com"));
+            assertThat(response.shortUrl()).isEqualTo("https://nanourl-fvfj.onrender.com/Ab3Xy9");
+        } finally {
+            RequestContextHolder.resetRequestAttributes();
+        }
     }
 
     @Test
