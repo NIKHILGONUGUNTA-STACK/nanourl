@@ -250,7 +250,12 @@ export function App() {
 
         {/* Hero — Gradient starts right after nav and ends right after URL field */}
         <main className="relative z-10 flex min-h-0 flex-1 flex-col">
-          <section className="orange-hero-gradient relative shrink-0 overflow-hidden px-5 pt-8 pb-9 sm:px-6 sm:pt-12 sm:pb-11">
+          <section className="orange-hero-gradient relative shrink-0 overflow-hidden px-5 pt-10 pb-9 sm:px-6 sm:pt-14 sm:pb-11">
+            {/* Soft top fade from Paper canvas right below the navbar */}
+            <div
+              aria-hidden="true"
+              className="orange-hero-fade-top pointer-events-none absolute inset-x-0 top-0 h-8 sm:h-10"
+            />
             {/* Soft bottom fade into Paper canvas right beneath the URL field */}
             <div
               aria-hidden="true"

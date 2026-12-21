@@ -85,6 +85,15 @@
     linear-gradient(135deg, #e1501d 0%, #eb3410 52%, #f10000 100%);
 }
 
+.orange-hero-fade-top {
+  background: linear-gradient(
+    0deg,
+    rgba(243, 241, 236, 0) 0%,
+    rgba(243, 241, 236, 0.55) 62%,
+    #f3f1ec 100%
+  );
+}
+
 .orange-hero-fade {
   background: linear-gradient(
     180deg,
