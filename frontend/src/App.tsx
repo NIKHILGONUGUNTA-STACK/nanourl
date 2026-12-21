@@ -295,7 +295,7 @@ export function App() {
                     aria-label="Destination URL"
                     autoComplete="url"
                     spellCheck={false}
-                    className="h-9 min-w-0 flex-1 bg-transparent font-mono text-xs text-[#252420] placeholder:text-[#888681] focus:outline-none sm:h-10 sm:text-[13.5px]"
+                    className="h-9 min-w-0 flex-1 bg-transparent font-mono text-xs text-[#252420] placeholder:font-sans placeholder:text-[#888681] focus:outline-none sm:h-10 sm:text-[13.5px]"
                   />
                   <button
                     type="submit"
