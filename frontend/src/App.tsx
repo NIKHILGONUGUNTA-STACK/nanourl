@@ -203,9 +203,9 @@ export function App() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="relative flex h-dvh flex-col overflow-hidden bg-[#F3F1EC] text-[#252420]">
-        {/* Liquid-Glass Capsule Navbar: Left name only, Right Sign In */}
+        {/* Liquid-Glass Capsule Navbar: Left name only, Right concentric Sign In */}
         <div className="relative z-30 shrink-0 bg-[#F3F1EC] px-4 py-3.5 sm:px-6 sm:py-4">
-          <header className="liquid-glass mx-auto flex h-12 max-w-5xl items-center justify-between rounded-full px-5 sm:h-14 sm:px-6">
+          <header className="liquid-glass mx-auto flex max-w-5xl items-center justify-between rounded-full py-1.5 pl-5 pr-1.5 sm:pl-6">
             <a
               href="/"
               className="text-[15px] font-semibold tracking-[-0.02em] text-[#252420] transition-opacity hover:opacity-75 sm:text-base"
@@ -216,7 +216,7 @@ export function App() {
             {session ? (
               <Button
                 size="sm"
-                className="h-9 rounded-full bg-[#252420] px-4 text-xs font-semibold text-[#F3F1EC] hover:bg-[#3C3A36]"
+                className="h-9 rounded-full bg-[#252420] px-5 text-xs font-semibold text-[#F3F1EC] hover:bg-[#3C3A36] sm:h-10 sm:px-5 sm:text-[13px]"
                 onClick={() => setViewMode('dashboard')}
               >
                 Dashboard
@@ -225,7 +225,7 @@ export function App() {
             ) : (
               <Button
                 size="sm"
-                className="h-9 rounded-full bg-[#252420] px-4.5 text-xs font-semibold text-[#F3F1EC] hover:bg-[#3C3A36]"
+                className="h-9 rounded-full bg-[#252420] px-5 text-xs font-semibold text-[#F3F1EC] hover:bg-[#3C3A36] sm:h-10 sm:px-5 sm:text-[13px]"
                 onClick={() => openAuth('login')}
               >
                 Sign In
