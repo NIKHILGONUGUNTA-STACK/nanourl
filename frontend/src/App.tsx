@@ -1,15 +1,16 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
 import {
   ArrowRight,
   BarChart3,
-  CalendarClock,
   Check,
   Clock,
   Copy,
   ExternalLink,
   Link2,
+  Loader2,
   QrCode,
+  RotateCcw,
   Route,
   ShieldCheck,
   X,
@@ -18,20 +19,11 @@ import { AuthModal } from '@/components/AuthModal'
 import { DashboardView } from '@/components/DashboardView'
 import { LinkErrorView } from '@/components/LinkErrorView'
 import { QrCodeModal } from '@/components/QrCodeModal'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
 import { createShortUrl, type AuthSession, type RecentLinkItem } from '@/lib/api'
 
 const RECENT_LINKS_STORAGE_KEY = 'nanourl.recent_links.v1'
 const AUTH_STORAGE_KEY = 'nanourl.auth.v1'
-
-const springSnappy = {
-  type: 'spring' as const,
-  stiffness: 420,
-  damping: 32,
-  mass: 0.8,
-}
 
 const CAPABILITIES = [
   { label: 'Click Insights', icon: BarChart3 },
@@ -60,6 +52,20 @@ function loadAuthSession(): AuthSession | null {
   }
 }
 
+function normalizeDestinationUrl(raw: string): string | null {
+  const trimmed = raw.trim()
+  if (!trimmed) return null
+  const candidate = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`
+  try {
+    const parsed = new URL(candidate)
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null
+    if (!parsed.hostname || !parsed.hostname.includes('.')) return null
+    return parsed.toString()
+  } catch {
+    return null
+  }
+}
+
 export function App() {
   const [session, setSession] = useState<AuthSession | null>(loadAuthSession)
   const [viewMode, setViewMode] = useState<'quick' | 'dashboard'>(() =>
@@ -69,14 +75,14 @@ export function App() {
   const [authModalMode, setAuthModalMode] = useState<'login' | 'register'>('login')
 
   const [urlInput, setUrlInput] = useState('')
-  const [showExpiration, setShowExpiration] = useState(false)
-  const [expiresAtLocal, setExpiresAtLocal] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [isSlowRequest, setIsSlowRequest] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [latestResult, setLatestResult] = useState<RecentLinkItem | null>(null)
   const [recentLinks, setRecentLinks] = useState<RecentLinkItem[]>(loadRecentLinks)
   const [copiedCode, setCopiedCode] = useState<string | null>(null)
   const [qrOpen, setQrOpen] = useState(false)
+  const urlFieldRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     try {
@@ -86,48 +92,54 @@ export function App() {
     }
   }, [recentLinks])
 
+  useEffect(() => {
+    if (!isSubmitting) return
+    const timer = window.setTimeout(() => setIsSlowRequest(true), 4000)
+    return () => window.clearTimeout(timer)
+  }, [isSubmitting])
+
   async function handleShorten(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    setErrorMessage(null)
-
-    const trimmed = urlInput.trim()
-    if (!trimmed) {
-      setErrorMessage('Paste a destination URL starting with http:// or https://')
+    if (latestResult) {
+      await handleCopy(latestResult.shortUrl, latestResult.shortCode)
       return
     }
 
-    let isoExpiration: string | null = null
-    if (showExpiration && expiresAtLocal) {
-      const parsedDate = new Date(expiresAtLocal)
-      if (Number.isNaN(parsedDate.getTime()) || parsedDate.getTime() <= Date.now()) {
-        setErrorMessage('Expiration must be a valid future date and time.')
-        return
-      }
-      isoExpiration = parsedDate.toISOString()
+    setErrorMessage(null)
+
+    const normalizedUrl = normalizeDestinationUrl(urlInput)
+    if (!normalizedUrl) {
+      setErrorMessage('Enter a valid URL (for example, https://example.com).')
+      return
     }
 
     setIsSubmitting(true)
+    setIsSlowRequest(false)
     try {
-      const result = await createShortUrl({
-        url: trimmed,
-        expiresAt: isoExpiration,
-      })
+      const result = await createShortUrl({ url: normalizedUrl })
       const item: RecentLinkItem = {
         ...result,
-        originalUrl: trimmed,
-        expiresAt: isoExpiration,
+        originalUrl: normalizedUrl,
+        expiresAt: null,
         createdAt: new Date().toISOString(),
       }
       setLatestResult(item)
       setRecentLinks((prev) => [item, ...prev.filter((x) => x.shortCode !== item.shortCode)].slice(0, 4))
-      setUrlInput('')
-      setExpiresAtLocal('')
-      setShowExpiration(false)
+      setCopiedCode(null)
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : 'Something went wrong.')
     } finally {
       setIsSubmitting(false)
+      setIsSlowRequest(false)
     }
+  }
+
+  function handleReset() {
+    setLatestResult(null)
+    setUrlInput('')
+    setErrorMessage(null)
+    setCopiedCode(null)
+    window.setTimeout(() => urlFieldRef.current?.focus(), 0)
   }
 
   async function handleCopy(shortUrl: string, shortCode: string) {
@@ -288,175 +300,228 @@ export function App() {
                 </p>
               </motion.div>
 
-              {/* Pure White Pill URL Field with Charcoal "nano it!" Button Inside */}
+              {/* Pure White Pill URL Field: idle -> loading -> nanoed URL + Copy */}
               <motion.form
-                id="shorten-form"
                 onSubmit={handleShorten}
                 initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.48, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
                 className="mx-auto mt-6 w-full max-w-[490px] sm:mt-7"
               >
-                <div className="flex items-center gap-2 rounded-full border border-white/80 bg-white p-1.5 pl-4 shadow-[0_14px_36px_rgba(118,16,0,0.22),0_2px_6px_rgba(37,36,32,0.06)] transition-all focus-within:ring-4 focus-within:ring-white/45">
-                  <Link2 className="h-4 w-4 shrink-0 text-[#6D6C67]" />
-                  <input
-                    type="url"
-                    value={urlInput}
-                    onChange={(e) => setUrlInput(e.target.value)}
-                    placeholder="Paste your long link here..."
-                    aria-label="Destination URL"
-                    autoComplete="url"
-                    spellCheck={false}
-                    className="h-9 min-w-0 flex-1 bg-transparent font-mono text-xs text-[#252420] placeholder:font-sans placeholder:text-[#888681] focus:outline-none sm:h-10 sm:text-[13.5px]"
-                  />
-                  <button
-                    type="submit"
-                    disabled={isSubmitting}
-                    className="h-9 shrink-0 rounded-full bg-[#252420] px-5 text-xs font-semibold text-[#F3F1EC] transition-all hover:bg-[#3C3A36] active:scale-[0.97] disabled:opacity-60 cursor-pointer sm:h-10 sm:px-6 sm:text-[13.5px]"
-                  >
-                    {isSubmitting ? '...' : 'nano it!'}
-                  </button>
+                <div className="relative overflow-hidden rounded-full border border-white/80 bg-white p-1.5 pl-4 shadow-[0_14px_36px_rgba(118,16,0,0.22),0_2px_6px_rgba(37,36,32,0.06)] transition-all focus-within:ring-4 focus-within:ring-white/45">
+                  <div className="flex items-center gap-2">
+                    <AnimatePresence mode="wait" initial={false}>
+                      {isSubmitting ? (
+                        <motion.span
+                          key="icon-loading"
+                          initial={{ opacity: 0, scale: 0.8 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          exit={{ opacity: 0, scale: 0.8 }}
+                          transition={{ duration: 0.15 }}
+                          className="flex shrink-0 items-center text-[#E1501D]"
+                        >
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        </motion.span>
+                      ) : latestResult ? (
+                        <motion.span
+                          key="icon-ready"
+                          initial={{ opacity: 0, scale: 0.8 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          exit={{ opacity: 0, scale: 0.8 }}
+                          transition={{ duration: 0.15 }}
+                          className="flex shrink-0 items-center text-[#E1501D]"
+                        >
+                          <Check className="h-4 w-4 stroke-[2.5]" />
+                        </motion.span>
+                      ) : (
+                        <motion.span
+                          key="icon-idle"
+                          initial={{ opacity: 0, scale: 0.8 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          exit={{ opacity: 0, scale: 0.8 }}
+                          transition={{ duration: 0.15 }}
+                          className="flex shrink-0 items-center text-[#6D6C67]"
+                        >
+                          <Link2 className="h-4 w-4" />
+                        </motion.span>
+                      )}
+                    </AnimatePresence>
+
+                    <input
+                      ref={urlFieldRef}
+                      type="text"
+                      inputMode="url"
+                      value={latestResult ? latestResult.shortUrl : urlInput}
+                      readOnly={Boolean(latestResult) || isSubmitting}
+                      onFocus={(e) => {
+                        if (latestResult) e.currentTarget.select()
+                      }}
+                      onChange={(e) => {
+                        if (errorMessage) setErrorMessage(null)
+                        setUrlInput(e.target.value)
+                      }}
+                      placeholder="Paste your long link here..."
+                      aria-label={latestResult ? 'Shortened URL' : 'Destination URL'}
+                      autoComplete="url"
+                      spellCheck={false}
+                      className={`h-9 min-w-0 flex-1 bg-transparent font-mono text-xs placeholder:font-sans placeholder:text-[#888681] focus:outline-none sm:h-10 sm:text-[13.5px] ${
+                        isSubmitting
+                          ? 'text-[#6D6C67]'
+                          : latestResult
+                            ? 'font-semibold text-[#252420]'
+                            : 'text-[#252420]'
+                      }`}
+                    />
+
+                    {latestResult && !isSubmitting && (
+                      <button
+                        type="button"
+                        onClick={handleReset}
+                        aria-label="Clear and shorten another URL"
+                        className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[#888681] transition-colors hover:bg-[#EDEBE6] hover:text-[#252420] cursor-pointer"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+
+                    <motion.button
+                      layout
+                      type="submit"
+                      disabled={isSubmitting}
+                      className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#252420] px-5 text-xs font-semibold text-[#F3F1EC] transition-colors hover:bg-[#3C3A36] active:scale-[0.97] disabled:opacity-90 cursor-pointer sm:h-10 sm:px-6 sm:text-[13.5px]"
+                    >
+                      <AnimatePresence mode="wait" initial={false}>
+                        {isSubmitting ? (
+                          <motion.span
+                            key="btn-loading"
+                            initial={{ opacity: 0, y: 4 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -4 }}
+                            transition={{ duration: 0.14 }}
+                            className="inline-flex items-center gap-1.5"
+                          >
+                            <Loader2 className="h-3.5 w-3.5 animate-spin text-[#FFD28A]" />
+                            Nanoing...
+                          </motion.span>
+                        ) : latestResult ? (
+                          copiedCode === latestResult.shortCode ? (
+                            <motion.span
+                              key="btn-copied"
+                              initial={{ opacity: 0, y: 4 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              exit={{ opacity: 0, y: -4 }}
+                              transition={{ duration: 0.14 }}
+                              className="inline-flex items-center gap-1.5"
+                            >
+                              <Check className="h-3.5 w-3.5 text-[#FFD28A]" />
+                              Copied
+                            </motion.span>
+                          ) : (
+                            <motion.span
+                              key="btn-copy"
+                              initial={{ opacity: 0, y: 4 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              exit={{ opacity: 0, y: -4 }}
+                              transition={{ duration: 0.14 }}
+                              className="inline-flex items-center gap-1.5"
+                            >
+                              <Copy className="h-3.5 w-3.5" />
+                              Copy
+                            </motion.span>
+                          )
+                        ) : (
+                          <motion.span
+                            key="btn-nano"
+                            initial={{ opacity: 0, y: 4 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -4 }}
+                            transition={{ duration: 0.14 }}
+                          >
+                            nano it!
+                          </motion.span>
+                        )}
+                      </AnimatePresence>
+                    </motion.button>
+                  </div>
+
+                  {/* Subtle animated loading shimmer sweeping along the pill bottom */}
+                  <AnimatePresence>
+                    {isSubmitting && (
+                      <motion.div
+                        aria-hidden="true"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        className="pointer-events-none absolute inset-x-0 bottom-0 h-[2.5px] bg-[#FFE8D8]"
+                      >
+                        <div className="pill-loading-bar h-full w-1/3 rounded-full bg-gradient-to-r from-[#E1501D] via-[#F10000] to-[#FF8A50]" />
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </div>
               </motion.form>
             </div>
           </section>
 
-          {/* Lower Paper Canvas: Expiry, Result, Open Dashboard & Capabilities */}
+          {/* Lower Paper Canvas: Status/Actions, Open Dashboard & Capabilities */}
           <div className="flex min-h-0 flex-1 flex-col items-center justify-start bg-[#F3F1EC] px-5 pt-4 pb-6 sm:px-6 sm:pt-5 sm:pb-8">
             <div className="mx-auto w-full max-w-[540px] text-center">
-              <div className="flex items-center justify-center">
-                <button
-                  type="button"
-                  onClick={() => setShowExpiration((prev) => !prev)}
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[#54524E] transition-colors hover:text-[#252420] cursor-pointer"
-                >
-                  <CalendarClock className="h-3.5 w-3.5" />
-                  {showExpiration ? 'Hide expiration' : 'Set optional expiry'}
-                </button>
-              </div>
-
-              <AnimatePresence initial={false}>
-                {showExpiration && (
-                  <motion.div
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: 'auto' }}
-                    exit={{ opacity: 0, height: 0 }}
-                    transition={springSnappy}
-                    className="overflow-hidden"
-                  >
-                    <div className="mx-auto mt-2.5 flex max-w-xs items-center justify-between gap-2 rounded-full border border-[#DBD7D2] bg-white px-4 py-1.5 shadow-xs">
-                      <label htmlFor="expires-at" className="text-xs font-medium text-[#54524E]">
-                        Expires
-                      </label>
-                      <input
-                        id="expires-at"
-                        form="shorten-form"
-                        type="datetime-local"
-                        value={expiresAtLocal}
-                        onChange={(e) => setExpiresAtLocal(e.target.value)}
-                        className="bg-transparent text-xs text-[#252420] focus:outline-none"
-                      />
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-
-              <AnimatePresence>
-                {errorMessage && (
+              <AnimatePresence mode="wait">
+                {errorMessage ? (
                   <motion.p
+                    key="status-error"
                     initial={{ opacity: 0, y: -4 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -4 }}
-                    className="mt-2.5 text-xs font-medium text-[#C83710]"
+                    className="text-xs font-medium text-[#C83710]"
                   >
                     {errorMessage}
                   </motion.p>
-                )}
-              </AnimatePresence>
-
-              {/* Instant Result Card */}
-              <AnimatePresence mode="popLayout">
-                {latestResult && (
-                  <motion.div
-                    key={latestResult.shortCode}
-                    layout
-                    initial={{ opacity: 0, y: 10, scale: 0.98 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: -8, scale: 0.98 }}
-                    transition={springSnappy}
-                    className="mx-auto mt-3.5 max-w-[490px] text-left"
+                ) : isSubmitting && isSlowRequest ? (
+                  <motion.p
+                    key="status-slow"
+                    initial={{ opacity: 0, y: -4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    className="text-xs font-medium text-[#6D6C67]"
                   >
-                    <Card className="overflow-hidden border-[#DBD7D2] bg-white shadow-[0_8px_24px_rgba(37,36,32,0.06)]">
-                      <CardContent className="flex flex-col gap-2 py-2.5 sm:flex-row sm:items-center sm:justify-between">
-                        <div className="min-w-0 space-y-0.5">
-                          <div className="flex items-center gap-2">
-                            <Badge className="border border-[#FFD4C2] bg-[#FFF4EE] text-[#C83710]">
-                              <span className="h-1.5 w-1.5 rounded-full bg-[#E1501D]" />
-                              Ready
-                            </Badge>
-                            <p className="truncate font-mono text-[13px] font-semibold text-[#252420]">
-                              {latestResult.shortUrl}
-                            </p>
-                          </div>
-                          <p className="truncate text-[11px] text-[#6D6C67]">
-                            {latestResult.originalUrl}
-                          </p>
-                        </div>
-
-                        <div className="flex shrink-0 items-center gap-1.5">
-                          <Button
-                            type="button"
-                            size="sm"
-                            onClick={() => handleCopy(latestResult.shortUrl, latestResult.shortCode)}
-                            className="rounded-full bg-[#252420] px-3.5 text-[#F3F1EC] hover:bg-[#3C3A36]"
-                          >
-                            {copiedCode === latestResult.shortCode ? (
-                              <>
-                                <Check className="h-3.5 w-3.5 text-[#FFD28A]" />
-                                Copied
-                              </>
-                            ) : (
-                              <>
-                                <Copy className="h-3.5 w-3.5" />
-                                Copy
-                              </>
-                            )}
-                          </Button>
-
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="icon"
-                            onClick={() => setQrOpen(true)}
-                            aria-label="Show QR code"
-                            className="h-8 w-8 rounded-full border-[#DBD7D2] text-[#252420] hover:bg-[#EDEBE6]"
-                          >
-                            <QrCode className="h-3.5 w-3.5" />
-                          </Button>
-
-                          <a
-                            href={latestResult.shortUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            aria-label="Open link"
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#DBD7D2] bg-white text-[#54524E] transition-colors hover:bg-[#EDEBE6] hover:text-[#252420]"
-                          >
-                            <ExternalLink className="h-3.5 w-3.5" />
-                          </a>
-
-                          <button
-                            type="button"
-                            onClick={() => setLatestResult(null)}
-                            aria-label="Dismiss result"
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#888681] transition-colors hover:bg-[#EDEBE6] hover:text-[#252420] cursor-pointer"
-                          >
-                            <X className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                      </CardContent>
-                    </Card>
+                    Waking up server — first request can take a moment...
+                  </motion.p>
+                ) : latestResult ? (
+                  <motion.div
+                    key="status-actions"
+                    initial={{ opacity: 0, y: -4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-xs font-medium text-[#54524E]"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setQrOpen(true)}
+                      className="inline-flex items-center gap-1.5 transition-colors hover:text-[#252420] cursor-pointer"
+                    >
+                      <QrCode className="h-3.5 w-3.5 text-[#E1501D]" />
+                      QR code
+                    </button>
+                    <a
+                      href={latestResult.shortUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1.5 transition-colors hover:text-[#252420]"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5 text-[#E1501D]" />
+                      Open link
+                    </a>
+                    <button
+                      type="button"
+                      onClick={handleReset}
+                      className="inline-flex items-center gap-1.5 transition-colors hover:text-[#252420] cursor-pointer"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      Shorten another
+                    </button>
                   </motion.div>
-                )}
+                ) : null}
               </AnimatePresence>
 
               {/* Open Dashboard CTA + Single-Line Brand Capabilities */}
@@ -464,7 +529,7 @@ export function App() {
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.48, delay: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                className="mt-5 flex flex-col items-center gap-4 sm:mt-7 sm:gap-5"
+                className="mt-5 flex flex-col items-center gap-4 sm:mt-6 sm:gap-5"
               >
                 <Button
                   size="lg"

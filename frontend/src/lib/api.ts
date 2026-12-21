@@ -147,6 +147,13 @@ export interface RoutingRuleItem {
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') ?? ''
 
+function normalizeShortUrl(shortCode: string, shortUrl: string): string {
+  if (API_BASE && !/^http:\/\/localhost(:\d+)?$/i.test(API_BASE) && /^https?:\/\/localhost(:\d+)?\//i.test(shortUrl)) {
+    return `${API_BASE}/${shortCode}`
+  }
+  return shortUrl
+}
+
 async function requestJson<T>(
   path: string,
   options: RequestInit = {},
@@ -177,11 +184,11 @@ async function requestJson<T>(
   return (await response.json()) as T
 }
 
-export function createShortUrl(
+export async function createShortUrl(
   payload: CreateShortUrlPayload,
   token?: string | null,
 ): Promise<ShortUrlResult> {
-  return requestJson<ShortUrlResult>(
+  const result = await requestJson<ShortUrlResult>(
     '/api/v1/urls',
     {
       method: 'POST',
@@ -196,6 +203,10 @@ export function createShortUrl(
     },
     token,
   )
+  return {
+    ...result,
+    shortUrl: normalizeShortUrl(result.shortCode, result.shortUrl),
+  }
 }
 
 export function registerUser(payload: {
@@ -250,7 +261,7 @@ export function createCampaign(
   )
 }
 
-export function listShortUrls(
+export async function listShortUrls(
   token: string,
   filters: {
     workspaceId?: number | null
@@ -267,15 +278,19 @@ export function listShortUrls(
     search.set('active', String(filters.active))
   }
   const qs = search.toString()
-  return requestJson<UrlDetails[]>(`/api/v1/urls${qs ? `?${qs}` : ''}`, {}, token)
+  const items = await requestJson<UrlDetails[]>(`/api/v1/urls${qs ? `?${qs}` : ''}`, {}, token)
+  return items.map((item) => ({
+    ...item,
+    shortUrl: normalizeShortUrl(item.shortCode, item.shortUrl),
+  }))
 }
 
-export function updateShortUrl(
+export async function updateShortUrl(
   token: string,
   shortCode: string,
   payload: UpdateShortUrlPayload,
 ): Promise<UrlDetails> {
-  return requestJson<UrlDetails>(
+  const item = await requestJson<UrlDetails>(
     `/api/v1/urls/${encodeURIComponent(shortCode)}`,
     {
       method: 'PATCH',
@@ -283,6 +298,10 @@ export function updateShortUrl(
     },
     token,
   )
+  return {
+    ...item,
+    shortUrl: normalizeShortUrl(item.shortCode, item.shortUrl),
+  }
 }
 
 export function deactivateShortUrl(token: string, shortCode: string): Promise<void> {
