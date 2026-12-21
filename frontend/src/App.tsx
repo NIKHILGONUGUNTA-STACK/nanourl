@@ -190,36 +190,38 @@ export function App() {
   }
 
   return (
-    <div className="relative min-h-screen overflow-x-hidden bg-[#F3F1EC] text-[#252420] flex flex-col">
-      {/* Sweeping Atmospheric Gradient (Baby Blue -> Paper Light Canvas) */}
+    <div className="relative flex h-dvh flex-col overflow-hidden bg-white text-[#252420]">
+      {/* Gold Sunset Gradient from Top, Fading Smoothly at the Middle */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-[560px] sm:h-[620px]"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[58%]"
         style={{
           background:
-            'radial-gradient(115% 85% at 50% 0%, #172554 0%, #1E40AF 24%, #2563EB 44%, #60A5FA 64%, #DBEAFE 80%, #F3F1EC 100%)',
+            'radial-gradient(80% 70% at 50% 34%, rgba(255, 249, 235, 0.7) 0%, rgba(255, 210, 138, 0.24) 55%, transparent 100%), linear-gradient(180deg, #E6891D 0%, #FFB340 24%, #FFC464 44%, #FFE7B8 72%, #FFF9EB 88%, #FFFFFF 100%)',
         }}
       />
 
-      {/* Luminous Curved Horizon Arc above the Hero Tagline */}
+      {/* Smooth Rising White Sun Curve Holding the Hero Content */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-[118px] h-[520px] w-[1100px] -translate-x-1/2 rounded-full sm:top-[130px] sm:h-[680px] sm:w-[1400px]"
-        style={{
-          borderTop: '1.5px solid rgba(255, 255, 255, 0.72)',
-          boxShadow:
-            '0 -10px 45px rgba(147, 197, 253, 0.75), 0 -2px 14px rgba(255, 255, 255, 0.9), inset 0 18px 40px -18px rgba(255, 255, 255, 0.45)',
-          background:
-            'radial-gradient(50% 25% at 50% 0%, rgba(255, 255, 255, 0.22) 0%, rgba(147, 197, 253, 0.08) 55%, transparent 100%)',
-        }}
-      />
+        className="pointer-events-none absolute inset-x-0 bottom-0 top-[24%] flex flex-col sm:top-[22%]"
+      >
+        <svg
+          viewBox="0 0 1440 120"
+          preserveAspectRatio="none"
+          className="block h-16 w-full shrink-0 sm:h-24 md:h-28"
+        >
+          <path d="M0,120 Q720,-60 1440,120 Z" fill="#FFFFFF" />
+        </svg>
+        <div className="flex-1 bg-white" />
+      </div>
 
       {/* Liquid-Glass Rounded Navbar: Left name only, Right Sign in */}
-      <div className="sticky top-0 z-30 px-4 pt-4 sm:px-6 sm:pt-5">
-        <header className="mx-auto flex h-14 max-w-5xl items-center justify-between rounded-full border border-white/25 bg-white/15 px-5 shadow-[0_4px_24px_rgba(23,37,84,0.12)] backdrop-blur-xl sm:h-15 sm:px-6">
+      <div className="relative z-30 shrink-0 px-4 pt-3.5 sm:px-6 sm:pt-4">
+        <header className="mx-auto flex h-13 max-w-5xl items-center justify-between rounded-full border border-white/50 bg-white/30 px-5 shadow-[0_4px_20px_rgba(155,90,14,0.08)] backdrop-blur-xl sm:h-14 sm:px-6">
           <a
             href="/"
-            className="text-base font-bold tracking-tight text-white transition-opacity hover:opacity-85 sm:text-lg"
+            className="text-base font-bold tracking-tight text-[#252420] transition-opacity hover:opacity-80 sm:text-lg"
           >
             NanoURL
           </a>
@@ -227,7 +229,7 @@ export function App() {
           {session ? (
             <Button
               size="sm"
-              className="rounded-full bg-white px-4 text-[#172554] hover:bg-[#EEF6FF]"
+              className="rounded-full bg-[#252420] px-4 text-white hover:bg-[#3C3A36]"
               onClick={() => setViewMode('dashboard')}
             >
               Dashboard
@@ -236,7 +238,7 @@ export function App() {
           ) : (
             <Button
               size="sm"
-              className="rounded-full bg-white px-4 text-[#172554] hover:bg-[#EEF6FF]"
+              className="rounded-full bg-[#252420] px-4 text-white hover:bg-[#3C3A36]"
               onClick={() => openAuth('login')}
             >
               Sign in
@@ -259,8 +261,8 @@ export function App() {
         onClose={() => setQrOpen(false)}
       />
 
-      {/* Centered Hero with Animated Pixel Squares on Left & Right */}
-      <main className="relative flex flex-1 flex-col items-center justify-center overflow-hidden px-4 pt-16 pb-16 sm:px-6 sm:pt-20 sm:pb-20">
+      {/* Centered Hero Inside the White Sun Curve — Fits Single Viewport */}
+      <main className="relative z-10 flex min-h-0 flex-1 flex-col items-center justify-center px-4 pt-[16dvh] pb-6 sm:px-6 sm:pt-[15dvh] sm:pb-8">
         <PixelField />
 
         <div className="relative z-10 mx-auto w-full max-w-2xl text-center">
@@ -269,11 +271,11 @@ export function App() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
           >
-            <h1 className="text-4xl font-extrabold tracking-tight text-white drop-shadow-[0_2px_18px_rgba(23,37,84,0.35)] sm:text-6xl sm:leading-[1.08]">
+            <h1 className="text-3xl font-extrabold tracking-tight text-[#252420] sm:text-5xl lg:text-6xl sm:leading-[1.08]">
               Your links deserve better.
             </h1>
 
-            <p className="mx-auto mt-5 max-w-xl text-sm leading-relaxed text-[#EEF6FF]/95 sm:text-base">
+            <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-[#6D6C67] sm:mt-4 sm:text-base">
               Shorten, manage, and track your links effortlessly. Create branded URLs, uncover click
               insights, and keep every campaign organized—all in one powerful workspace.
             </p>
@@ -285,9 +287,9 @@ export function App() {
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.48, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
-            className="mx-auto mt-9 w-full max-w-xl space-y-2.5"
+            className="mx-auto mt-6 w-full max-w-xl space-y-2 sm:mt-7"
           >
-            <div className="flex items-center gap-2 rounded-full border border-[#DBD7D2] bg-white p-1.5 pl-4 shadow-[0_8px_30px_rgba(23,37,84,0.08)] transition-all focus-within:border-[#A3A19D] focus-within:ring-4 focus-within:ring-[#93C5FD]/25">
+            <div className="flex items-center gap-2 rounded-full border border-[#DBD7D2] bg-white p-1.5 pl-4 shadow-[0_8px_28px_rgba(37,36,32,0.06)] transition-all focus-within:border-[#A3A19D] focus-within:ring-4 focus-within:ring-[#FFD28A]/35">
               <Link2 className="h-4 w-4 shrink-0 text-[#888681]" />
               <input
                 type="url"
@@ -300,7 +302,7 @@ export function App() {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="h-10 shrink-0 rounded-full bg-[#252420] px-5 text-sm font-semibold text-[#F3F1EC] transition-all hover:bg-[#3C3A36] active:scale-[0.97] disabled:opacity-60 cursor-pointer"
+                className="h-10 shrink-0 rounded-full bg-[#252420] px-5 text-sm font-semibold text-white transition-all hover:bg-[#3C3A36] active:scale-[0.97] disabled:opacity-60 cursor-pointer"
               >
                 {isSubmitting ? '...' : 'nano it!'}
               </button>
@@ -310,7 +312,7 @@ export function App() {
               <button
                 type="button"
                 onClick={() => setShowExpiration((prev) => !prev)}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#172554]/80 transition-colors hover:text-[#172554] cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#6D6C67] transition-colors hover:text-[#252420] cursor-pointer"
               >
                 <CalendarClock className="h-3.5 w-3.5" />
                 {showExpiration ? 'Hide expiration' : 'Set optional expiry'}
@@ -326,7 +328,7 @@ export function App() {
                   transition={springSnappy}
                   className="overflow-hidden"
                 >
-                  <div className="mx-auto flex max-w-sm items-center justify-between gap-2 rounded-xl border border-[#DBD7D2] bg-white/80 px-3 py-2">
+                  <div className="mx-auto flex max-w-sm items-center justify-between gap-2 rounded-xl border border-[#DBD7D2] bg-white px-3 py-1.5">
                     <label htmlFor="expires-at" className="text-xs font-medium text-[#54524E]">
                       Expires at
                     </label>
@@ -335,7 +337,7 @@ export function App() {
                       type="datetime-local"
                       value={expiresAtLocal}
                       onChange={(e) => setExpiresAtLocal(e.target.value)}
-                      className="rounded-md border border-[#DBD7D2] bg-[#F3F1EC] px-2 py-1 text-xs text-[#252420] focus:outline-none"
+                      className="rounded-md border border-[#DBD7D2] bg-white px-2 py-1 text-xs text-[#252420] focus:outline-none"
                     />
                   </div>
                 </motion.div>
@@ -362,17 +364,17 @@ export function App() {
               <motion.div
                 key={latestResult.shortCode}
                 layout
-                initial={{ opacity: 0, y: 12, scale: 0.98 }}
+                initial={{ opacity: 0, y: 10, scale: 0.98 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -8, scale: 0.98 }}
                 transition={springSnappy}
-                className="mx-auto mt-6 max-w-xl text-left"
+                className="mx-auto mt-4 max-w-xl text-left"
               >
-                <Card className="overflow-hidden border-[#DBD7D2] bg-white/90 backdrop-blur-sm">
-                  <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="min-w-0 space-y-1">
-                      <Badge className="bg-[#EEF6FF] text-[#1E40AF] border border-[#BFDBFE]">
-                        <span className="h-1.5 w-1.5 rounded-full bg-[#3B82F6]" />
+                <Card className="overflow-hidden border-[#DBD7D2] bg-white shadow-[0_6px_24px_rgba(37,36,32,0.05)]">
+                  <CardContent className="flex flex-col gap-2.5 py-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="min-w-0 space-y-0.5">
+                      <Badge className="bg-[#FFF9EB] text-[#9B5A0E] border border-[#FFE7B8]">
+                        <span className="h-1.5 w-1.5 rounded-full bg-[#F59E2B]" />
                         Ready
                       </Badge>
                       <p className="truncate font-mono text-sm font-semibold text-[#252420]">
@@ -384,17 +386,18 @@ export function App() {
                     <div className="flex items-center gap-2">
                       <Button
                         type="button"
+                        size="sm"
                         onClick={() => handleCopy(latestResult.shortUrl, latestResult.shortCode)}
-                        className="rounded-full bg-[#252420] text-[#F3F1EC] hover:bg-[#3C3A36]"
+                        className="rounded-full bg-[#252420] px-4 text-white hover:bg-[#3C3A36]"
                       >
                         {copiedCode === latestResult.shortCode ? (
                           <>
-                            <Check className="h-4 w-4 text-[#FFD28A]" />
+                            <Check className="h-3.5 w-3.5 text-[#FFD28A]" />
                             Copied
                           </>
                         ) : (
                           <>
-                            <Copy className="h-4 w-4" />
+                            <Copy className="h-3.5 w-3.5" />
                             Copy
                           </>
                         )}
@@ -406,9 +409,9 @@ export function App() {
                         size="icon"
                         onClick={() => setQrOpen(true)}
                         aria-label="Show QR code"
-                        className="rounded-full border-[#DBD7D2] text-[#252420] hover:bg-[#EDEBE6]"
+                        className="h-8 w-8 rounded-full border-[#DBD7D2] text-[#252420] hover:bg-[#EDEBE6]"
                       >
-                        <QrCode className="h-4 w-4" />
+                        <QrCode className="h-3.5 w-3.5" />
                       </Button>
 
                       <a
@@ -416,9 +419,9 @@ export function App() {
                         target="_blank"
                         rel="noreferrer"
                         aria-label="Open link"
-                        className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#DBD7D2] bg-white text-[#54524E] transition-colors hover:bg-[#EDEBE6] hover:text-[#252420]"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#DBD7D2] bg-white text-[#54524E] transition-colors hover:bg-[#EDEBE6] hover:text-[#252420]"
                       >
-                        <ExternalLink className="h-4 w-4" />
+                        <ExternalLink className="h-3.5 w-3.5" />
                       </a>
                     </div>
                   </CardContent>
@@ -427,13 +430,13 @@ export function App() {
             )}
           </AnimatePresence>
 
-          {/* Compact Recent Links */}
-          {recentLinks.length > 0 && !latestResult && (
-            <div className="mx-auto mt-6 max-w-xl space-y-1.5 text-left">
-              {recentLinks.slice(0, 2).map((item) => (
+          {/* Compact Recent Link (single row so viewport stays scroll-free) */}
+          {recentLinks.length > 0 && !latestResult && !showExpiration && (
+            <div className="mx-auto mt-4 max-w-xl text-left">
+              {recentLinks.slice(0, 1).map((item) => (
                 <div
                   key={item.shortCode}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-[#DBD7D2] bg-white/70 px-3.5 py-2"
+                  className="flex items-center justify-between gap-3 rounded-xl border border-[#DBD7D2] bg-[#F3F1EC]/55 px-3.5 py-2"
                 >
                   <div className="min-w-0">
                     <p className="truncate font-mono text-xs font-medium text-[#252420]">
@@ -449,7 +452,7 @@ export function App() {
                     onClick={() => handleCopy(item.shortUrl, item.shortCode)}
                   >
                     {copiedCode === item.shortCode ? (
-                      <Check className="h-3.5 w-3.5 text-[#1D4ED8]" />
+                      <Check className="h-3.5 w-3.5 text-[#C97415]" />
                     ) : (
                       <Copy className="h-3.5 w-3.5" />
                     )}
@@ -464,7 +467,7 @@ export function App() {
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.48, delay: 0.16, ease: [0.22, 1, 0.36, 1] }}
-            className="mt-10 flex flex-col items-center gap-5"
+            className="mt-7 flex flex-col items-center gap-4 sm:mt-8"
           >
             <Button
               size="lg"
@@ -477,11 +480,11 @@ export function App() {
 
             <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs font-medium text-[#6D6C67]">
               <span className="inline-flex items-center gap-1.5">
-                <BarChart3 className="h-3.5 w-3.5 text-[#3B82F6]" />
+                <BarChart3 className="h-3.5 w-3.5 text-[#C97415]" />
                 Click Insights
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <ShieldCheck className="h-3.5 w-3.5 text-[#C97415]" />
+                <ShieldCheck className="h-3.5 w-3.5 text-[#E6891D]" />
                 Link Security
               </span>
               <span className="inline-flex items-center gap-1.5">
@@ -489,7 +492,7 @@ export function App() {
                 Auto Expiry
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <Route className="h-3.5 w-3.5 text-[#2563EB]" />
+                <Route className="h-3.5 w-3.5 text-[#9B5A0E]" />
                 Smart Routing
               </span>
             </div>
