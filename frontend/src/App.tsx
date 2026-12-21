@@ -239,13 +239,13 @@ export function App() {
           aria-hidden="true"
           animate={{ scale: [1, 1.03, 1], opacity: [0.84, 0.96, 0.84] }}
           transition={{ duration: 10, repeat: Infinity, ease: 'easeInOut' }}
-          className="sunset-sun-halo pointer-events-none absolute left-1/2 bottom-[7dvh] h-[min(148vw,720px)] w-[min(148vw,720px)] -translate-x-1/2 rounded-full blur-2xl sm:bottom-[3dvh] sm:h-[min(90dvh,760px)] sm:w-[min(90dvh,760px)]"
+          className="sunset-sun-halo pointer-events-none absolute left-1/2 bottom-[9dvh] h-[min(108vw,58dvh,440px)] w-[min(108vw,58dvh,440px)] -translate-x-1/2 rounded-full blur-2xl sm:bottom-[3dvh] sm:h-[min(90dvh,760px)] sm:w-[min(90dvh,760px)]"
         />
 
         {/* Luminous White-Gold Sun Orb Holding the Hero */}
         <div
           aria-hidden="true"
-          className="sunset-sun-core pointer-events-none absolute left-1/2 bottom-[13dvh] h-[min(132vw,540px)] w-[min(132vw,540px)] -translate-x-1/2 rounded-full sm:bottom-[8.5dvh] sm:h-[min(73dvh,640px)] sm:w-[min(73dvh,640px)]"
+          className="sunset-sun-core pointer-events-none absolute left-1/2 bottom-[14dvh] h-[min(92vw,52dvh,390px)] w-[min(92vw,52dvh,390px)] -translate-x-1/2 rounded-full sm:bottom-[8.5dvh] sm:h-[min(73dvh,640px)] sm:w-[min(73dvh,640px)]"
         />
 
         {/* Calm Sunlit Ocean Horizon Strip */}
@@ -306,7 +306,7 @@ export function App() {
         </div>
 
         {/* Liquid-Glass Capsule Navbar: Left name only, Right Sign In */}
-        <div className="relative z-30 shrink-0 px-4 pt-3.5 sm:px-6 sm:pt-5">
+        <div className="relative z-30 shrink-0 px-4 pt-4 sm:px-6 sm:pt-5">
           <header className="liquid-glass mx-auto flex h-13 max-w-5xl items-center justify-between rounded-full px-5 sm:h-14 sm:px-6">
             <a
               href="/"
@@ -351,7 +351,7 @@ export function App() {
         />
 
         {/* Hero Content Centered Inside the Sun Orb — Strict Single Viewport */}
-        <main className="relative z-10 flex min-h-0 flex-1 flex-col items-center justify-center px-5 pb-[12dvh] sm:px-6 sm:pb-[11dvh]">
+        <main className="relative z-10 flex min-h-0 flex-1 flex-col items-center justify-center px-5 pt-6 pb-[13dvh] sm:px-6 sm:pt-0 sm:pb-[11dvh]">
           <div className="mx-auto w-full max-w-[540px] text-center">
             <motion.div
               initial={{ opacity: 0, y: 12 }}

@@ -100,8 +100,16 @@
     rgba(255, 210, 138, 0) 100%
   );
   box-shadow:
-    0 0 90px 18px rgba(255, 241, 214, 0.58),
-    0 0 160px 44px rgba(255, 196, 100, 0.28);
+    0 0 42px 8px rgba(255, 241, 214, 0.48),
+    0 0 76px 18px rgba(255, 196, 100, 0.22);
+}
+
+@media (min-width: 640px) {
+  .sunset-sun-core {
+    box-shadow:
+      0 0 90px 18px rgba(255, 241, 214, 0.58),
+      0 0 160px 44px rgba(255, 196, 100, 0.28);
+  }
 }
 
 .sunset-sun-halo {
