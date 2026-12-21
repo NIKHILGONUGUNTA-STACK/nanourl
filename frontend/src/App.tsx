@@ -203,12 +203,16 @@ export function App() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="relative flex h-dvh flex-col overflow-hidden bg-[#F3F1EC] text-[#252420]">
-        {/* Liquid-Glass Capsule Navbar: Left name only, Right concentric Sign In */}
-        <div className="relative z-30 shrink-0 bg-[#F3F1EC] px-4 py-3.5 sm:px-6 sm:py-4">
-          <header className="liquid-glass mx-auto flex max-w-5xl items-center justify-between rounded-full py-1.5 pl-5 pr-1.5 sm:pl-6">
+        {/* Liquid-Glass Capsule Navbar over Bright Blue Gradient */}
+        <div className="blue-nav-gradient relative z-30 shrink-0 overflow-hidden px-4 pt-3.5 pb-6 sm:px-6 sm:pt-4 sm:pb-7">
+          <div
+            aria-hidden="true"
+            className="blue-nav-fade pointer-events-none absolute inset-x-0 bottom-0 h-6 sm:h-7"
+          />
+          <header className="liquid-glass relative z-10 mx-auto flex max-w-5xl items-center justify-between rounded-full py-1.5 pl-5 pr-1.5 sm:pl-6">
             <a
               href="/"
-              className="text-[15px] font-semibold tracking-[-0.02em] text-[#252420] transition-opacity hover:opacity-75 sm:text-base"
+              className="text-[15px] font-semibold tracking-[-0.02em] text-white drop-shadow-[0_1px_1px_rgba(0,20,80,0.25)] transition-opacity hover:opacity-85 sm:text-base"
             >
               NanoURL
             </a>
